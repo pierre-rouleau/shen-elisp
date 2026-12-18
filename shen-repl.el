@@ -41,9 +41,10 @@
           (if (shen/internal/shen->predicate (shen/value 'shen.*tc*))
               "+"
             "-")))
-;; Prompt:2 ends here
 
 (defvaralias 'shen/repl-mode-map 'shen/repl-map)
+;; Prompt:2 ends here
+
 
 ;; [[file:shen-elisp.org::*Input Events][Input Events:1]]
 (defvar shen/repl-map

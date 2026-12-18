@@ -7,10 +7,12 @@
 ;; ---------------------------------------------------------------------------
 ;;; Code
 
+
+;; [[file:shen-elisp.org::*Questions][Questions:1]]
 (require 'shen-primitives)
 (require 'shen-elisp)
 
-;; [[file:shen-elisp.org::*Questions][Questions:1]]
+
 (defun shen/y-or-n? (S)
   (progn
     (shen/shen.prhush (shen/shen.proc-nl S) (shen/stoutput))
