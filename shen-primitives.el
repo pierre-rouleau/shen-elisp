@@ -1435,25 +1435,19 @@
               (shen/internal/consolidate-cons
                (shen/patch-klambda X)))))))
          (formatted
-          (let* ((print-length nil)
-                 (print-level nil)
-                 (print-quoted nil)
-                 (print-escape-newlines t)
-                 (plain (prin1-to-string compiled-form)))
-            (condition-case nil
-                (with-temp-buffer
-                  (lisp-mode-variables nil)
-                  (set-syntax-table emacs-lisp-mode-syntax-table)
-                  (insert plain)
-                  (pp-buffer)
-                  (let* ((pretty (buffer-string))
-                         (parsed (read-from-string pretty)))
-                    (if (and (equal (car parsed) compiled-form)
-                             (string-match-p "\\`[[:space:]]*\\'"
-                                             (substring pretty (cdr parsed))))
-                        pretty
-                      plain)))
-              (error plain)))))
+          (with-temp-buffer
+            (prin1 compiled-form (current-buffer))
+            (goto-char (point-min))
+            (let ((pp-max-width nil))
+              (pp-buffer))
+            ;; Fix pp-buffer bugs that split '/\. or '\, across spaces/newlines
+            (goto-char (point-min))
+            (while (re-search-forward "'/[ \t\r\n]+\\." nil t)
+              (replace-match "'/\\\\." t t))
+            (goto-char (point-min))
+            (while (re-search-forward "'\\\\[ \t\r\n]+," nil t)
+              (replace-match "'\\," t t))
+            (buffer-string))))
     (with-current-buffer B
       (save-excursion
         (goto-char (point-max))
