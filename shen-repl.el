@@ -114,17 +114,22 @@
 
 (defun shen/repl-send-input ()
   (interactive)
-  (progn
-    (comint-send-input)
+  (comint-send-input)
+  (let ((process (shen/repl-process)))
     (condition-case ex
         (progn
           (shen/shen.initialise_environment)
           (shen/repl-eval (string-to-list shen/repl-input)))
+      (quit
+       (comint-output-filter
+        process (format "\nInterrupted\n\n%s" (shen/make-prompt))))
       (error
-       (comint-output-filter (shen/repl-process) (format "%s\n%s" ex  (shen/make-prompt)))
-       (signal (car ex) (cdr ex))))
-    (with-current-buffer *shen-repl*
-      (goto-char (point-max)))))
+       (comint-output-filter
+        process (format "%s\n%s" ex (shen/make-prompt)))
+       (signal (car ex) (cdr ex)))))
+  (with-current-buffer *shen-repl*
+    (goto-char (point-max))))
+
 ;; Sending Input:1 ends here
 
 ;; [[file:shen-elisp.org::*Evaluating User Input][Evaluating User Input:1]]
@@ -142,15 +147,17 @@
               (cancel-timer flush-timer)
               (setf flush-timer nil)))))
     (lambda (char)
-      (let (flush-now)
-        (cond ((and (eq char t) output-buffer)
-               (setf flush-now t))
-              ((characterp char)
-               (push char output-buffer)))
-        (if flush-now
+      (cond
+       ((eq char t)
+        (if output-buffer
             (funcall flush-buffer)
-          (unless flush-timer
-            (setf flush-timer (run-with-timer 0.1 nil flush-buffer))))))))
+          (when flush-timer
+            (cancel-timer flush-timer)
+            (setq flush-timer nil))))
+       ((characterp char)
+        (push char output-buffer)
+        (unless flush-timer
+          (setq flush-timer (run-with-timer 0.1 nil flush-buffer))))))))
 ;; Evaluating User Input:1 ends here
 
 ;; [[file:shen-elisp.org::*Evaluating User Input][Evaluating User Input:2]]
@@ -161,37 +168,40 @@
 (defun shen/repl-eval (input-string)
   "Evaluate INPUT-STRING as a Shen form."
   (let* ((active-process (shen/repl-process))
-         ;; (shen/repl-temp-buffer)
-         (clean-up (lambda (active-process &optional ex)
-                     (progn
-                       (funcall (shen/value '*stoutput*) t)
-                       (comint-output-filter active-process
-                                             (if ex
-                                                 (format "\n%s\n\n%s" (nth 1 ex) (shen/make-prompt))
-                                               (format "\n%s" (shen/make-prompt))))
-                       (shen/set '*stoutput* standard-output)))))
-    (condition-case ex
-        (progn
-          (shen/set '*stoutput* (shen/repl-standard-output-impl active-process))
-          (set-buffer (get-buffer *shen-repl*))
-          (let ((Lineread
-                 (shen/compile #'shen/shen.<st_input> (append input-string '(10))
-                               (lambda (Err) (signal (car Err) (cdr Err))))))
-            (shen/shen.record-it input-string)
-            (let* ((history (shen/value 'shen.*history*))
-                   (newline-read (shen/shen.retrieve-from-history-if-needed
-                                  (shen/@p Lineread input-string)
-                                  history))
-                   (parsed (shen/fst newline-read)))
-              (if (not parsed)
-                  (funcall clean-up active-process)
-                (progn
-                  (shen/shen.update_history newline-read history)
-                  (shen/shen.toplevel parsed)
-                  (funcall (shen/value '*stoutput*) t)
-                  (comint-output-filter active-process
-                                        (format "\n%s" (shen/make-prompt))))))))
-      (shen/error (funcall clean-up active-process ex)))))
+         (output-symbol (intern (concat shen/prefix "*stoutput*")))
+         (previous-output (symbol-value output-symbol))
+         (repl-output (shen/repl-standard-output-impl active-process))
+         (diagnostic nil))
+    (unwind-protect
+        (condition-case ex
+            (progn
+              (shen/set '*stoutput* repl-output)
+              (set-buffer (get-buffer *shen-repl*))
+              (let ((Lineread
+                     (shen/compile
+                      #'shen/shen.<st_input> (append input-string '(10))
+                      (lambda (Err) (signal (car Err) (cdr Err))))))
+                (shen/shen.record-it input-string)
+                (let* ((history (shen/value 'shen.*history*))
+                       (newline-read
+                        (shen/shen.retrieve-from-history-if-needed
+                         (shen/@p Lineread input-string) history))
+                       (parsed (shen/fst newline-read)))
+                  (when parsed
+                    (shen/shen.update_history newline-read history)
+                    (shen/shen.toplevel parsed)))))
+          (shen/error
+           (setq diagnostic (format "%s" (nth 1 ex)))))
+      ;; Restore the exact previous stream even if flushing fails.
+      (let ((inhibit-quit t))
+        (unwind-protect
+            (funcall repl-output t)
+          (set output-symbol previous-output))))
+    (comint-output-filter
+     active-process
+     (if diagnostic
+         (format "\n%s\n\n%s" diagnostic (shen/make-prompt))
+       (format "\n%s" (shen/make-prompt))))))
 ;; Evaluating User Input:2 ends here
 
 ;; [[file:shen-elisp.org::*The REPL Mode][The REPL Mode:1]]

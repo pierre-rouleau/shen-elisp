@@ -10,6 +10,8 @@ This is an implementation of the [[http://shenlanguage.org][Shen programming lan
    not. To this end the roadmap involves a full gamut of source code
    introspection and debugging tools.
 3. If *shen-mode* is available, the shen-elisp REPL is properly fontified.
+4. In the REPL you can interrupt a long running expression by typing ~C-g~.
+5. Stop the REPL by typing ~C-c C-d~.
 * Installation
 This port is completely self-contained and requires Emacs 25.1
 All code byte compilation and native-compilation (on Emacs that support it)
@@ -157,7 +159,6 @@ To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html
 ** Caveats
 The port is still alpha so some REPL features which you might expect are not available. This is being addressed. Starting with the most unpleasant:
 - multi-line definitions are not allowed in the REPL. If you hit Return before completing a function definition, for example, the REPL spits out a cryptic error with a list of bytes.
-- Ctrl-G does not work and is ignored.
 - Line comments and complete block comments are supported, but block comments
   cannot span submissions.
 * Documentation

@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-18 12:11:36 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-18 15:32:42 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -103,13 +103,17 @@ detangle: ## Update shen-elisp.org from edits made in the .el files
 		--eval "(with-current-buffer (find-file-noselect \"shen-elisp.org\") (save-buffer))"
 
 clean: ## Remove all compiled .elc, .eln files and generated shen-elisp.el
-	rm -f $(ELC_FILES) *.eln
+	rm -f $(ELC_FILES) test/test-shen-repl.elc *.eln
 	rm -f shen-elisp.el
 
 .PHONY: test
 
-test: ## Run the ERT tests
+test/test-shen-repl.elc: test/test-shen-repl.el shen-repl.elc
+	$(BATCH) -l shen-repl.elc --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+
+test: test/test-shen-repl.elc ## Run the ERT tests
 	$(BATCH) -l shen-primitives.el -l test/test-shen-01.el \
+		-l test/test-shen-repl.elc \
 		-f ert-run-tests-batch-and-exit
 
 check-install-dir:
