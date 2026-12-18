@@ -214,22 +214,23 @@
 
 (define-derived-mode shen/repl-mode comint-mode "shen-repl-mode"
   :syntax-table shen/syntax-table
-  (setq comint-prompt-regexp shen/repl-prompt-regex)
-  (setq comint-use-prompt-regexp t)
-  (setq comint-prompt-read-only t)
-  (setq comint-input-sender 'shen/repl-input-sender)
+  (setq-local comint-prompt-regexp shen/repl-prompt-regex)
+  (setq-local comint-use-prompt-regexp t)
+  (setq-local comint-prompt-read-only t)
+  (setq-local comint-input-sender 'shen/repl-input-sender)
+  (setq-local comint-process-echoes nil)
   (setq-local comment-use-syntax 'undecided)
-  (set (make-local-variable 'completion-at-point-functions)
-       '(comint-replace-by-expanded-history
-         shen/repl-complete-filename
-         shen/repl-completion-at-point))
+  (setq-local completion-at-point-functions
+              '(comint-replace-by-expanded-history
+                shen/repl-complete-filename
+                shen/repl-completion-at-point))
   (unless (comint-check-proc (current-buffer))
     (condition-case nil
         (start-process "shen/repl" (current-buffer) "cat")
       (file-error (start-process "shen/repl" (current-buffer) "hexl")))
     (set-process-query-on-exit-flag (shen/repl-process) nil)
     (goto-char (point-max))
-    (set (make-local-variable 'comint-inhibit-carriage-motion) t)
+    (setq-local comint-inhibit-carriage-motion t)
     (insert shen/shen.credits)
     (shen/repl-set-pm (point-max))
     (comint-output-filter (shen/repl-process) "(0-) ")
