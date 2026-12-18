@@ -112,7 +112,7 @@
 (defvar shen/repl-input)
 (defconst *shen-repl* "*shen-repl*")
 
-(defun shen/repl-send-input nil
+(defun shen/repl-send-input ()
   (interactive)
   (progn
     (comint-send-input)
@@ -154,12 +154,12 @@
 ;; Evaluating User Input:1 ends here
 
 ;; [[file:shen-elisp.org::*Evaluating User Input][Evaluating User Input:2]]
-(defun shen/repl-process nil
-  ;; Return the current buffer's process.
+(defun shen/repl-process ()
+  "Return the current buffer's process."
   (get-buffer-process (current-buffer)))
 
-;; [:todo 2026-12-17, by Pierre Rouleau: `shen/repl-eval ' code is suspicious. ]
 (defun shen/repl-eval (input-string)
+  "Evaluate INPUT-STRING as a Shen form."
   (let* ((active-process (shen/repl-process))
          ;; (shen/repl-temp-buffer)
          (clean-up (lambda (active-process &optional ex)
@@ -205,14 +205,15 @@
     table))
 
 (defun shen/repl-input-sender (_proc input)
+  "Set `shen/repl-input' to INPUT."
   (setq shen/repl-input input))
 
-(defun shen/repl-pm nil
-  ;; Return the process mark of the current buffer.
+(defun shen/repl-pm ()
+  "Return the process mark of the current buffer."
   (process-mark (get-buffer-process (current-buffer))))
 
 (defun shen/repl-set-pm (pos)
-  ;; Set the process mark in the current buffer to POS.
+  "Set the process mark in the current buffer to POS."
   (set-marker (process-mark (get-buffer-process (current-buffer))) pos))
 
 (define-derived-mode shen/repl-mode comint-mode "shen-repl-mode"
@@ -245,6 +246,19 @@
 ;; [[file:shen-elisp.org::*Starting the REPL][Starting the REPL:1]]
 ;;;###autoload
 (defun shen/repl nil
+  "Shen REPL implemented in Emacs Lisp.
+
+The port is still alpha so some REPL features which you might expect are not
+available. This is being addressed. Starting with the most unpleasant:
+
+- multi-line definitions are not allowed in the REPL. If you hit Return before
+  completing a function definition, for example, the REPL spits out a cryptic
+  error with a list of bytes.
+- \\[keyboard-quit]  does not work and is ignore.
+- When expressions/functions, etc are compiled to Elisp the byte-compiler spits
+  out warnings that may steal focus away from the REPL.
+- comments are not supported in the REPL.
+"
   (interactive)
   (let (old-point)
     (unless (get-buffer *shen-repl*)
