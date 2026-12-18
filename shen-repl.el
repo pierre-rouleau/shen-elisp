@@ -54,9 +54,75 @@
     (define-key map "\t" 'shen/repl-tab)
     map))
 
+
+(defun shen/repl-input-incomplete-p (input)
+  "Return non-nil if INPUT has an unfinished delimiter or comment.
+This is a continuation check, not a full Shen syntax check."
+  (let ((index 0)
+        (size (length input))
+        (stack nil)
+        (in-string nil)
+        (line-comment nil)
+        (block-depth 0)
+        (invalid nil))
+    (while (and (< index size) (not invalid))
+      (let ((char (aref input index))
+            (next (and (< (1+ index) size)
+                       (aref input (1+ index)))))
+        (cond
+         ;; A line comment can also occur inside a block comment.
+         (line-comment
+          (when (memq char '(?\n ?\r))
+            (setq line-comment nil)))
+         ((> block-depth 0)
+          (cond
+           ((and (eq char ?\\) (eq next ?\\))
+            (setq line-comment t
+                  index (1+ index)))
+           ((and (eq char ?\\) (eq next ?*))
+            (setq block-depth (1+ block-depth)
+                  index (1+ index)))
+           ((and (eq char ?*) (eq next ?\\))
+            (setq block-depth (1- block-depth)
+                  index (1+ index)))))
+         (in-string
+          (when (eq char ?\")
+            (setq in-string nil)))
+         ((and (eq char ?\\) (eq next ?\\))
+          (setq line-comment t
+                index (1+ index)))
+         ((and (eq char ?\\) (eq next ?*))
+          (setq block-depth 1
+                index (1+ index)))
+         ((eq char ?\")
+          (setq in-string t))
+         ((memq char '(?\( ?\[))
+          (push char stack))
+         ((memq char '(?\) ?\]))
+          (if (eq (car stack)
+                  (if (eq char ?\)) ?\( ?\[))
+              (pop stack)
+            ;; Submit mismatched delimiters so the reader reports an error.
+            (setq invalid t)))))
+      (setq index (1+ index)))
+    (and (not invalid)
+         (or stack in-string (> block-depth 0))
+         t)))
+
 (defun shen/repl-return nil
   (interactive)
-  (shen/repl-send-input))
+  (let ((process (get-buffer-process (current-buffer))))
+    (unless process
+      (user-error "Current buffer has no process"))
+    (if (< (point) (marker-position (process-mark process)))
+        ;; Keep comint's existing behavior for input in the transcript.
+        (shen/repl-send-input)
+      ;; Check and submit the complete editable input, not a prefix of it.
+      (goto-char (point-max))
+      (if (shen/repl-input-incomplete-p
+           (buffer-substring-no-properties (process-mark process) (point)))
+          (insert "\n")
+        (shen/repl-send-input)))))
 
 (defun shen/repl-tab nil
   (interactive)
@@ -371,18 +437,13 @@
 (defun shen/repl ()
   "Shen REPL implemented in Emacs Lisp.
 
-The port is still alpha so some REPL features which you might expect are not
-available. This is being addressed. Starting with the most unpleasant:
+- Stop long running evaluation with \\[keyboard-quit].
+- Stop the REPL by typing \\=C-c \\=C-d
 
-- multi-line definitions are not allowed in the REPL. If you hit Return before
-  completing a function definition, for example, the REPL spits out a cryptic
-  error with a list of bytes.
-- \\[keyboard-quit]  does not work and is ignore.
-- When expressions/functions, etc are compiled to Elisp the byte-compiler spits
-  out warnings that may steal focus away from the REPL.
-- Line comments and complete block comments are supported, but block comments
-  cannot span submissions.
-"
+Some REPL features which you might expect may not be available.  Please
+report any you may find.  Currently the non-supported feature is that
+line comments and complete block comments are supported, but block
+comments cannot span submissions."
   (interactive)
   (let (old-point)
     (unless (get-buffer *shen-repl*)
