@@ -12,7 +12,6 @@
 (require 'shen-primitives)
 (require 'shen-elisp)
 (require 'shen-overlays)
-(require 'cl-seq)                       ; use: `cl-member-if'
 
 ;; Shen REPL:2 ends here
 
