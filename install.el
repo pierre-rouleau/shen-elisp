@@ -236,10 +236,12 @@
 ;; Iterating over KLambda Files:1 ends here
 
 ;; [[file:shen-elisp.org::*The Runner][The Runner:1]]
-(defun compile-and-load (F)
-  (byte-compile-file
-   (concat (file-name-as-directory default-directory)
-           (file-relative-name F))))
+(defun compile-and-load (file)
+  (let* ((source (expand-file-name file default-directory))
+         (result (byte-compile-file source)))
+    (unless (and result (not (eq result 'no-byte-compile)))
+      (error "Could not byte-compile %s (result: %S)" source result))
+    (load (byte-compile-dest-file source) nil nil t)))
 
 (defun load-klambda () (eval-klambda-files *klambda-files*))
 (defun load-only ()

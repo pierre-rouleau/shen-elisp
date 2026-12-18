@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-17 22:52:21 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-18 00:00:23 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -68,8 +68,8 @@ HAVE_NATIVE_COMP := $(shell $(EMACS) --batch --eval '(when \
 
 ifeq ($(HAVE_NATIVE_COMP), yes)
 .el.elc:
-	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile $<
-	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile $<
+	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
 else
 .el.elc:
 	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile $<

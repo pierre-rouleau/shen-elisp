@@ -171,23 +171,23 @@
         (progn
           (shen/set '*stoutput* (shen/repl-standard-output-impl active-process))
           (set-buffer (get-buffer *shen-repl*))
-          (let* ((Lineread
-                  (shen/compile #'shen/shen.<st_input> input-string
-                                (lambda (Err) (signal (car Err) (cdr Err)))))
-                 ;; (It (shen/shen.record-it input-string))
-                 (history (shen/value 'shen.*history*))
-                 (newline-read (shen/shen.retrieve-from-history-if-needed
-                                (shen/@p Lineread input-string)
-                                history))
-                 ;; (NewHistory (shen/shen.update_history newline-read history))
-                 (parsed (shen/fst newline-read)))
-            (shen/shen.update_history newline-read history)
-            (if (not parsed)
-                (funcall clean-up active-process)
-              (progn
-                (shen/shen.toplevel parsed)
-                (funcall (shen/value '*stoutput*) t)
-                (comint-output-filter active-process (format "\n%s" (shen/make-prompt)))))))
+          (let ((Lineread
+                 (shen/compile #'shen/shen.<st_input> input-string
+                               (lambda (Err) (signal (car Err) (cdr Err))))))
+            (shen/shen.record-it input-string)
+            (let* ((history (shen/value 'shen.*history*))
+                   (newline-read (shen/shen.retrieve-from-history-if-needed
+                                  (shen/@p Lineread input-string)
+                                  history))
+                   (parsed (shen/fst newline-read)))
+              (shen/shen.update_history newline-read history)
+              (if (not parsed)
+                  (funcall clean-up active-process)
+                (progn
+                  (shen/shen.toplevel parsed)
+                  (funcall (shen/value '*stoutput*) t)
+                  (comint-output-filter active-process
+                                        (format "\n%s" (shen/make-prompt))))))))
       (shen/error (funcall clean-up active-process ex)))))
 ;; Evaluating User Input:2 ends here
 

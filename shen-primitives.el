@@ -72,6 +72,10 @@
 ;; [[file:shen-elisp.org::*Dependencies][Dependencies:1]]
 (require 'cl-macs)
 (require 'pp)                           ; use: `pp-buffer'
+
+;; Declare this optional variable special without giving it a value.
+(defvar pp-max-width)
+
 (require 'subr-x)                       ; use: `hash-table-values'
 ;; Dependencies:1 ends here
 
@@ -129,9 +133,9 @@
 (defun shen/value (X)
   (condition-case ex
       (symbol-value (intern (concat shen/prefix (symbol-name X))))
-    (error
-     (princ (format "%s: %s has not been assigned"
-                    (error-message-string ex) X)))))
+    (void-variable
+     (error "%s: %s has not been assigned"
+            (error-message-string ex) X))))
 
 ;; Assignments:1 ends here
 
@@ -1430,19 +1434,11 @@
               (shen/internal/consolidate-cons
                (shen/patch-klambda X)))))))
          (formatted
-          (with-temp-buffer
-            (prin1 compiled-form (current-buffer))
-            (goto-char (point-min))
-            (let ((pp-max-width nil))
-              (pp-buffer))
-            ;; Fix pp-buffer bugs that split '/\. or '\, across spaces/newlines
-            (goto-char (point-min))
-            (while (re-search-forward "'/[ \t\r\n]+\\." nil t)
-              (replace-match "'/\\\\." t t))
-            (goto-char (point-min))
-            (while (re-search-forward "'\\\\[ \t\r\n]+," nil t)
-              (replace-match "'\\," t t))
-            (buffer-string))))
+          (let ((print-length nil)
+                (print-level nil)
+                (print-quoted nil)
+                (print-escape-newlines t))
+            (prin1-to-string compiled-form))))
     (with-current-buffer B
       (save-excursion
         (goto-char (point-max))
