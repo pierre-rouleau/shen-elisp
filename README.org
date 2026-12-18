@@ -1,5 +1,6 @@
 #+TITLE: Shen Elisp
 #+AUTHOR: Aditya Siram
+[[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml/badge.svg?branch=master&event=push]]
 
 * Shen Elisp
 This is an implemenatation of the [[http://shenlanguage.org][Shen programming language]] in Elisp. The end goal is to provide:
