@@ -2,7 +2,7 @@
 
 ;; Created   : Friday, December 18 2026.
 ;; Author    : Pierre Rouleau <prouleau001@gmail.com>
-;; Time-stamp: <2026-12-18 08:26:37 EST, updated by Pierre Rouleau>
+;; Time-stamp: <2026-12-18 08:37:56 EST, updated by Pierre Rouleau>
 
 ;;; --------------------------------------------------------------------------
 ;;; Commentary:
@@ -19,6 +19,8 @@
 ;;
 
 (require 'ert)
+(require 'shen-primitives)
+
 
 (ert-deftest shen-partial-application-preserves-arguments ()
   (let* ((vector (make-hash-table))
