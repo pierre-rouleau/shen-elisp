@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-17 18:27:31 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-17 22:52:21 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -66,7 +66,7 @@ HAVE_NATIVE_COMP := $(shell $(EMACS) --batch --eval '(when \
 # Single .el file byte-compile to .elc rule
 .SUFFIXES: .el .elc
 
-ifeq ($(EMACS_NATIVE_COMP_AVAILABLE), yes)
+ifeq ($(HAVE_NATIVE_COMP), yes)
 .el.elc:
 	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile $<
 	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile $<
@@ -95,6 +95,12 @@ shen-elisp.el: shen-primitives.elc install.elc $(KL_FILES)
 shen-elisp.elc: shen-primitives.elc shen-elisp.el
 shen-overlays.elc: shen-primitives.elc shen-elisp.elc
 shen-repl.elc: shen-primitives.elc shen-elisp.elc shen-overlays.elc
+
+detangle: ## Update shen-elisp.org from edits made in the .el files
+	$(BATCH) --eval "(require 'ob-tangle)" \
+		--eval "(dolist (f '(\"shen-primitives.el\" \"install.el\" \"shen-overlays.el\" \"shen-repl.el\")) \
+		          (org-babel-detangle f))" \
+		--eval "(with-current-buffer (find-file-noselect \"shen-elisp.org\") (save-buffer))"
 
 clean: ## Remove all compiled .elc and .eln files
 	rm -f $(ELC_FILES) *.eln
