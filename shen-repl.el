@@ -194,11 +194,11 @@
 ;; [[file:shen-elisp.org::*The REPL Mode][The REPL Mode:1]]
 (defconst shen/syntax-table
   (let ((table (make-syntax-table lisp-mode-syntax-table)))
-    (modify-syntax-entry 59 "_") ;; semi-colon
-    (modify-syntax-entry ?, "_")
-    (modify-syntax-entry ?# "_")
-    (modify-syntax-entry ?' "_")
-    (modify-syntax-entry ?` "_")
+    (modify-syntax-entry 59 "_" table) ;; semi-colon
+    (modify-syntax-entry ?, "_" table)
+    (modify-syntax-entry ?# "_" table)
+    (modify-syntax-entry ?' "_" table)
+    (modify-syntax-entry ?` "_" table)
     table))
 
 (defun shen/repl-input-sender (_proc input)
