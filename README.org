@@ -23,11 +23,42 @@ Download shen-elisp onto your system somewhere.
 (require 'shen-repl)
 #+end_src
 
-You should really byte-compile the code; running the following snippet should do it:
+Use the available Makefile to byte-compile (and native-compile if your Emacs
+supports it) all files and also re-generate the ~shen-elisp.el~ file. Do this
+inside a shell by executing the following command:
 
 #+begin_src elisp
-(byte-recompile-directory "~/path/to/shen-elisp/" 0 t)
+  make clean all
+  make install INSTALL_DIR=<YOUR-EMACS-DIR-IN-LOAD-PATH>
 #+end_src
+
+You need a GNU compliant make for this. If you do not have make install, you can execute
+the following commands manually:
+
+#+begin_src elisp
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "install.el" || { status=$?; rm -f "install.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "install.el" || { status=$?; rm -f "install.elc"; exit $status; }
+  emacs -Q --batch -L . -l install.elc \
+  	--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
+  	          (eval-klambda-files *klambda-files*))"
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"    || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp.el"    || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-overlays.el" || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-overlays.el" || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"     || { status=$?; rm -f "shen-repl.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-repl.el"     || { status=$?; rm -f "shen-repl.elc"; exit $status; }
+#+end_src
+
+Then copy the following files inside a directory that is inside your Emacs
+load-path:
+
+- ~shen-primitives.el?~
+- ~shen-elisp.el?~
+- ~shen-overlays.el?~
+- ~shen-repl.el?~
+
 
 ** Quelpa
 To install the package directly from Github using `quelpa` tool:
@@ -117,9 +148,7 @@ To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html
 ** Caveats
 The port is still alpha so some REPL features which you might expect are not available. This is being addressed. Starting with the most unpleasant:
 - multi-line definitions are not allowed in the REPL. If you hit Return before completing a function definition, for example, the REPL spits out a cryptic error with a list of bytes.
-- Ctrl-G does not work. This leaves the REPL in a state where the only thing you can do is delete the buffer, followed by ~M-x shen/repl~. Any functions/datatypes defined in the REPL, however are saved.
-- When expressions/functions etc are compiled to Elisp the byte-compiler spits out warnings that may steal focus away from the REPL.
-- The REPL still emits Elisp errors on occasion.
+- Ctrl-G does not work and is ignored.
 - comments are not supported in the REPL.
 * Documentation
 This port is a literate program written using [[http://orgmode.org/worg/org-contrib/babel/][org-babel]] so the complete source
