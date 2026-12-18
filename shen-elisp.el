@@ -4096,12 +4096,13 @@ warning: changing the arity of "
 	     (shen/true (shen/shen.f_error 'shen.bucket-fold))))
 
 (defun shen/shen.dict-keys (Dict)
-  (let* ((Contents (shen/<-address Dict 3)))
-    (hash-table-keys Contents)))
+  (let ((Contents (shen/<-address Dict 3)) (keys nil))
+    (maphash (lambda (key _value) (push key keys)) Contents) keys))
 
 (defun shen/shen.dict-values (Dict)
-  (let* ((Contents (shen/<-address Dict 3)))
-    (hash-table-values Contents)))
+  (let ((Contents (shen/<-address Dict 3)) (values nil))
+    (maphash (lambda (_key value) (push value values)) Contents)
+    values))
 
 (defun shen/shen.datatype-error (V2635)
   (ignore V2635) (shen/cond
