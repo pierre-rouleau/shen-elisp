@@ -9,6 +9,7 @@ This is an implementation of the [[http://shenlanguage.org][Shen programming lan
    editor that understands the code can be much more helpful than one that does
    not. To this end the roadmap involves a full gamut of source code
    introspection and debugging tools.
+3. If *shen-mode* is available, the shen-elisp REPL is properly fontified.
 * Installation
 This port is completely self-contained and requires Emacs 24.4.
 All code byte compilation and native-compilation (on Emacs that support it)
@@ -32,8 +33,16 @@ inside a shell by executing the following command:
   make install INSTALL_DIR=<YOUR-EMACS-DIR-IN-LOAD-PATH>
 #+end_src
 
-You need a GNU compliant make for this. If you do not have make install, you can execute
-the following commands manually:
+For example, assuming you need to install the files inside your
+~.emacs.d/utils~ directory, use the following command:
+
+#+begin_src elisp
+  make clean all
+  make install INSTALL_DIR=$HOME/.emacs.d/utils
+#+end_src
+
+You need a GNU compliant make for this. If you do not have make installed,
+you can execute the following commands manually:
 
 #+begin_src elisp
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
@@ -149,7 +158,8 @@ To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html
 The port is still alpha so some REPL features which you might expect are not available. This is being addressed. Starting with the most unpleasant:
 - multi-line definitions are not allowed in the REPL. If you hit Return before completing a function definition, for example, the REPL spits out a cryptic error with a list of bytes.
 - Ctrl-G does not work and is ignored.
-- comments are not supported in the REPL.
+- Line comments and complete block comments are supported, but block comments
+  cannot span submissions.
 * Documentation
 This port is a literate program written using [[http://orgmode.org/worg/org-contrib/babel/][org-babel]] so the complete source
 is documented in ~shen-elisp.org~. It has also been exported to
