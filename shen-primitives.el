@@ -833,8 +833,9 @@
                            (nreverse single-apply-args))))
          (blast-apply-args (nth 0 all-args))
          (single-apply-args (nth 1 all-args))
-         (expression `(apply (function ,f) (list ,@(append blast-apply-args single-apply-args)))))
-    (dolist (arg (nreverse single-apply-args) expression)
+         (expression `(apply (function ,f) (list ,@(append blast-apply-args
+                                                           single-apply-args)))))
+    (dolist (arg (reverse single-apply-args) expression)
       (setq expression `(shen/lambda ,arg ,expression)))
     (if blast-apply-args
         `(lambda ,blast-apply-args ,expression)
@@ -1434,11 +1435,25 @@
               (shen/internal/consolidate-cons
                (shen/patch-klambda X)))))))
          (formatted
-          (let ((print-length nil)
-                (print-level nil)
-                (print-quoted nil)
-                (print-escape-newlines t))
-            (prin1-to-string compiled-form))))
+          (let* ((print-length nil)
+                 (print-level nil)
+                 (print-quoted nil)
+                 (print-escape-newlines t)
+                 (plain (prin1-to-string compiled-form)))
+            (condition-case nil
+                (with-temp-buffer
+                  (lisp-mode-variables nil)
+                  (set-syntax-table emacs-lisp-mode-syntax-table)
+                  (insert plain)
+                  (pp-buffer)
+                  (let* ((pretty (buffer-string))
+                         (parsed (read-from-string pretty)))
+                    (if (and (equal (car parsed) compiled-form)
+                             (string-match-p "\\`[[:space:]]*\\'"
+                                             (substring pretty (cdr parsed))))
+                        pretty
+                      plain)))
+              (error plain)))))
     (with-current-buffer B
       (save-excursion
         (goto-char (point-max))
