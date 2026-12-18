@@ -11,7 +11,7 @@ This is an implementation of the [[http://shenlanguage.org][Shen programming lan
    introspection and debugging tools.
 3. If *shen-mode* is available, the shen-elisp REPL is properly fontified.
 * Installation
-This port is completely self-contained and requires Emacs 24.4.
+This port is completely self-contained and requires Emacs 25.1
 All code byte compilation and native-compilation (on Emacs that support it)
 is controlled by a Makefile.  Type ~make help~ for more information.
 

@@ -17,8 +17,6 @@ jobs:
       fail-fast: false
       matrix:
         emacs:
-          - "24.4"
-          - "24.5"
           - "25.3"
           - "26.3"
           - "27.2"
