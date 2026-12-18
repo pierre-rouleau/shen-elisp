@@ -54,9 +54,75 @@
     (define-key map "\t" 'shen/repl-tab)
     map))
 
+
+(defun shen/repl-input-incomplete-p (input)
+  "Return non-nil if INPUT has an unfinished delimiter or comment.
+This is a continuation check, not a full Shen syntax check."
+  (let ((index 0)
+        (size (length input))
+        (stack nil)
+        (in-string nil)
+        (line-comment nil)
+        (block-depth 0)
+        (invalid nil))
+    (while (and (< index size) (not invalid))
+      (let ((char (aref input index))
+            (next (and (< (1+ index) size)
+                       (aref input (1+ index)))))
+        (cond
+         ;; A line comment can also occur inside a block comment.
+         (line-comment
+          (when (memq char '(?\n ?\r))
+            (setq line-comment nil)))
+         ((> block-depth 0)
+          (cond
+           ((and (eq char ?\\) (eq next ?\\))
+            (setq line-comment t
+                  index (1+ index)))
+           ((and (eq char ?\\) (eq next ?*))
+            (setq block-depth (1+ block-depth)
+                  index (1+ index)))
+           ((and (eq char ?*) (eq next ?\\))
+            (setq block-depth (1- block-depth)
+                  index (1+ index)))))
+         (in-string
+          (when (eq char ?\")
+            (setq in-string nil)))
+         ((and (eq char ?\\) (eq next ?\\))
+          (setq line-comment t
+                index (1+ index)))
+         ((and (eq char ?\\) (eq next ?*))
+          (setq block-depth 1
+                index (1+ index)))
+         ((eq char ?\")
+          (setq in-string t))
+         ((memq char '(?\( ?\[))
+          (push char stack))
+         ((memq char '(?\) ?\]))
+          (if (eq (car stack)
+                  (if (eq char ?\)) ?\( ?\[))
+              (pop stack)
+            ;; Submit mismatched delimiters so the reader reports an error.
+            (setq invalid t)))))
+      (setq index (1+ index)))
+    (and (not invalid)
+         (or stack in-string (> block-depth 0))
+         t)))
+
 (defun shen/repl-return nil
   (interactive)
-  (shen/repl-send-input))
+  (let ((process (get-buffer-process (current-buffer))))
+    (unless process
+      (user-error "Current buffer has no process"))
+    (if (< (point) (marker-position (process-mark process)))
+        ;; Keep comint's existing behavior for input in the transcript.
+        (shen/repl-send-input)
+      ;; Check and submit the complete editable input, not a prefix of it.
+      (goto-char (point-max))
+      (if (shen/repl-input-incomplete-p
+           (buffer-substring-no-properties (process-mark process) (point)))
+          (insert "\n")
+        (shen/repl-send-input)))))
 
 (defun shen/repl-tab nil
   (interactive)
@@ -112,19 +178,24 @@
 (defvar shen/repl-input)
 (defconst *shen-repl* "*shen-repl*")
 
-(defun shen/repl-send-input nil
+(defun shen/repl-send-input ()
   (interactive)
-  (progn
-    (comint-send-input)
+  (comint-send-input)
+  (let ((process (shen/repl-process)))
     (condition-case ex
         (progn
           (shen/shen.initialise_environment)
           (shen/repl-eval (string-to-list shen/repl-input)))
+      (quit
+       (comint-output-filter
+        process (format "\nInterrupted\n\n%s" (shen/make-prompt))))
       (error
-       (comint-output-filter (shen/repl-process) (format "%s\n%s" ex  (shen/make-prompt)))
-       (signal (car ex) (cdr ex))))
-    (with-current-buffer *shen-repl*
-      (goto-char (point-max)))))
+       (comint-output-filter
+        process (format "%s\n%s" ex (shen/make-prompt)))
+       (signal (car ex) (cdr ex)))))
+  (with-current-buffer *shen-repl*
+    (goto-char (point-max))))
+
 ;; Sending Input:1 ends here
 
 ;; [[file:shen-elisp.org::*Evaluating User Input][Evaluating User Input:1]]
@@ -142,56 +213,61 @@
               (cancel-timer flush-timer)
               (setf flush-timer nil)))))
     (lambda (char)
-      (let (flush-now)
-        (cond ((and (eq char t) output-buffer)
-               (setf flush-now t))
-              ((characterp char)
-               (push char output-buffer)))
-        (if flush-now
+      (cond
+       ((eq char t)
+        (if output-buffer
             (funcall flush-buffer)
-          (unless flush-timer
-            (setf flush-timer (run-with-timer 0.1 nil flush-buffer))))))))
+          (when flush-timer
+            (cancel-timer flush-timer)
+            (setq flush-timer nil))))
+       ((characterp char)
+        (push char output-buffer)
+        (unless flush-timer
+          (setq flush-timer (run-with-timer 0.1 nil flush-buffer))))))))
 ;; Evaluating User Input:1 ends here
 
 ;; [[file:shen-elisp.org::*Evaluating User Input][Evaluating User Input:2]]
-(defun shen/repl-process nil
-  ;; Return the current buffer's process.
+(defun shen/repl-process ()
+  "Return the current buffer's process."
   (get-buffer-process (current-buffer)))
 
-;; [:todo 2026-12-17, by Pierre Rouleau: `shen/repl-eval ' code is suspicious. ]
 (defun shen/repl-eval (input-string)
+  "Evaluate INPUT-STRING as a Shen form."
   (let* ((active-process (shen/repl-process))
-         ;; (shen/repl-temp-buffer)
-         (clean-up (lambda (active-process &optional ex)
-                     (progn
-                       (funcall (shen/value '*stoutput*) t)
-                       (comint-output-filter active-process
-                                             (if ex
-                                                 (format "\n%s\n\n%s" (nth 1 ex) (shen/make-prompt))
-                                               (format "\n%s" (shen/make-prompt))))
-                       (shen/set '*stoutput* standard-output)))))
-    (condition-case ex
-        (progn
-          (shen/set '*stoutput* (shen/repl-standard-output-impl active-process))
-          (set-buffer (get-buffer *shen-repl*))
-          (let ((Lineread
-                 (shen/compile #'shen/shen.<st_input> input-string
-                               (lambda (Err) (signal (car Err) (cdr Err))))))
-            (shen/shen.record-it input-string)
-            (let* ((history (shen/value 'shen.*history*))
-                   (newline-read (shen/shen.retrieve-from-history-if-needed
-                                  (shen/@p Lineread input-string)
-                                  history))
-                   (parsed (shen/fst newline-read)))
-              (shen/shen.update_history newline-read history)
-              (if (not parsed)
-                  (funcall clean-up active-process)
-                (progn
-                  (shen/shen.toplevel parsed)
-                  (funcall (shen/value '*stoutput*) t)
-                  (comint-output-filter active-process
-                                        (format "\n%s" (shen/make-prompt))))))))
-      (shen/error (funcall clean-up active-process ex)))))
+         (output-symbol (intern (concat shen/prefix "*stoutput*")))
+         (previous-output (symbol-value output-symbol))
+         (repl-output (shen/repl-standard-output-impl active-process))
+         (diagnostic nil))
+    (unwind-protect
+        (condition-case ex
+            (progn
+              (shen/set '*stoutput* repl-output)
+              (set-buffer (get-buffer *shen-repl*))
+              (let ((Lineread
+                     (shen/compile
+                      #'shen/shen.<st_input> (append input-string '(10))
+                      (lambda (Err) (signal (car Err) (cdr Err))))))
+                (shen/shen.record-it input-string)
+                (let* ((history (shen/value 'shen.*history*))
+                       (newline-read
+                        (shen/shen.retrieve-from-history-if-needed
+                         (shen/@p Lineread input-string) history))
+                       (parsed (shen/fst newline-read)))
+                  (when parsed
+                    (shen/shen.update_history newline-read history)
+                    (shen/shen.toplevel parsed)))))
+          (shen/error
+           (setq diagnostic (format "%s" (nth 1 ex)))))
+      ;; Restore the exact previous stream even if flushing fails.
+      (let ((inhibit-quit t))
+        (unwind-protect
+            (funcall repl-output t)
+          (set output-symbol previous-output))))
+    (comint-output-filter
+     active-process
+     (if diagnostic
+         (format "\n%s\n\n%s" diagnostic (shen/make-prompt))
+       (format "\n%s" (shen/make-prompt))))))
 ;; Evaluating User Input:2 ends here
 
 ;; [[file:shen-elisp.org::*The REPL Mode][The REPL Mode:1]]
@@ -204,19 +280,133 @@
     (modify-syntax-entry ?` "_" table)
     table))
 
+(defun shen/repl-shen-mode-available-p ()
+  "Return non-nil if Shen highlighting is available."
+  (let ((available
+         (condition-case nil
+             (progn
+               ;; The mode may be installed without an active autoload.
+               (unless (and (fboundp 'shen-mode)
+                            (boundp 'shen-font-lock-keywords)
+                            (boundp 'shen-mode-syntax-table))
+                 (require 'shen-mode nil t))
+               (and (fboundp 'shen-mode)
+                    (boundp 'shen-font-lock-keywords)
+                    (boundp 'shen-mode-syntax-table)))
+           (error nil))))
+    (unless available
+      (display-warning
+       'shen-repl
+       "shen-mode is unavailable or could not be loaded. Install it for REPL syntax highlighting."
+       :warning))
+    available))
+
+;; Fontify input separately so output cannot affect its syntax.
+(defvar-local shen/repl--highlighting-enabled nil)
+(defvar-local shen/repl--live-overlays nil)
+
+(defun shen/repl--enable-highlighting ()
+  "Load optional Shen highlighting or warn and leave it disabled."
+  (setq shen/repl--highlighting-enabled
+        (condition-case nil
+            (progn
+              (unless (and (fboundp 'shen-mode)
+                           (boundp 'shen-font-lock-keywords)
+                           (boundp 'shen-mode-syntax-table))
+                (require 'shen-mode nil t))
+              (and (fboundp 'shen-mode)
+                   (boundp 'shen-font-lock-keywords)
+                   (boundp 'shen-mode-syntax-table)))
+          (error nil)))
+  (unless shen/repl--highlighting-enabled
+    (display-warning
+     'shen-repl
+     "shen-mode is unavailable. Install it for REPL syntax highlighting."
+     :warning)))
+
+(defun shen/repl--clear-live-highlighting ()
+  (mapc #'delete-overlay shen/repl--live-overlays)
+  (setq shen/repl--live-overlays nil))
+
+(defun shen/repl--highlight-region (beg end)
+  "Return highlighting overlays for the input between BEG and END."
+  (when (and (fboundp 'shen-mode)
+             (boundp 'shen-font-lock-keywords)
+             (boundp 'shen-mode-syntax-table))
+    (condition-case err
+        (let ((text (buffer-substring-no-properties beg end)))
+          (let ((spans
+                 (with-temp-buffer
+                   (insert text)
+                   (set-syntax-table shen-mode-syntax-table)
+                   (setq-local font-lock-defaults '(shen-font-lock-keywords))
+                   (font-lock-mode 1)
+                   (font-lock-ensure)
+                   (let ((pos (point-min)) spans)
+                     (while (< pos (point-max))
+                       (let ((next (next-single-property-change
+                                    pos 'face nil (point-max)))
+                             (face (get-text-property pos 'face)))
+                         (when face
+                           (push (list (1- pos) (1- next) face) spans))
+                         (setq pos next)))
+                     (nreverse spans)))))
+            (mapcar
+             (lambda (span)
+               (let ((overlay (make-overlay (+ beg (nth 0 span))
+                                            (+ beg (nth 1 span)))))
+                 (overlay-put overlay 'face (nth 2 span))
+                 (overlay-put overlay 'shen/repl-highlighting t)
+                 (overlay-put overlay 'evaporate t)
+                 overlay))
+             spans)))
+      (error
+       (setq shen/repl--highlighting-enabled nil)
+       (display-warning 'shen-repl
+                        (format "Shen highlighting failed: %s"
+                                (error-message-string err))
+                        :warning)
+       nil))))
+
+(defun shen/repl--refresh-highlighting (&rest _ignored)
+  "Rehighlight the current editable input."
+  (when shen/repl--highlighting-enabled
+    (shen/repl--clear-live-highlighting)
+    (let ((process (get-buffer-process (current-buffer))))
+      (when process
+        (setq shen/repl--live-overlays
+              (shen/repl--highlight-region
+               (marker-position (process-mark process)) (point-max)))))))
+
+(defun shen/repl--remove-highlighting ()
+  (remove-overlays (point-min) (point-max) 'shen/repl-highlighting t)
+  (setq shen/repl--live-overlays nil))
+
 (defun shen/repl-input-sender (_proc input)
+  "Set `shen/repl-input' to INPUT."
+  (when shen/repl--highlighting-enabled
+    (shen/repl--clear-live-highlighting)
+    (shen/repl--highlight-region
+     (marker-position comint-last-input-start)
+     (marker-position comint-last-input-end)))
   (setq shen/repl-input input))
 
-(defun shen/repl-pm nil
-  ;; Return the process mark of the current buffer.
+(defun shen/repl-pm ()
+  "Return the process mark of the current buffer."
   (process-mark (get-buffer-process (current-buffer))))
 
 (defun shen/repl-set-pm (pos)
-  ;; Set the process mark in the current buffer to POS.
+  "Set the process mark in the current buffer to POS."
   (set-marker (process-mark (get-buffer-process (current-buffer))) pos))
 
 (define-derived-mode shen/repl-mode comint-mode "shen-repl-mode"
   :syntax-table shen/syntax-table
+  (shen/repl--enable-highlighting)
+  (when shen/repl--highlighting-enabled
+    (add-hook 'after-change-functions #'shen/repl--refresh-highlighting nil t)
+    (add-hook 'comint-output-filter-functions
+              #'shen/repl--refresh-highlighting nil t)
+    (add-hook 'change-major-mode-hook #'shen/repl--remove-highlighting nil t))
   (setq-local comint-prompt-regexp shen/repl-prompt-regex)
   (setq-local comint-use-prompt-regexp t)
   (setq-local comint-prompt-read-only t)
@@ -244,7 +434,16 @@
 
 ;; [[file:shen-elisp.org::*Starting the REPL][Starting the REPL:1]]
 ;;;###autoload
-(defun shen/repl nil
+(defun shen/repl ()
+  "Shen REPL implemented in Emacs Lisp.
+
+- Stop long running evaluation with \\[keyboard-quit].
+- Stop the REPL by typing \\=C-c \\=C-d
+
+Some REPL features which you might expect may not be available.  Please
+report any you may find.  Currently the non-supported feature is that
+line comments and complete block comments are supported, but block
+comments cannot span submissions."
   (interactive)
   (let (old-point)
     (unless (get-buffer *shen-repl*)

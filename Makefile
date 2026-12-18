@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-18 08:23:59 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-18 16:48:53 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -33,6 +33,8 @@ BATCH = $(EMACS) -Q --batch -L .
 # Files: listed in strict dependency order.
 EL_FILES = shen-primitives.el install.el shen-elisp.el shen-overlays.el shen-repl.el
 ELC_FILES = $(EL_FILES:.el=.elc)
+RUNTIME_EL_FILES = shen-primitives.el shen-elisp.el shen-overlays.el shen-repl.el
+RUNTIME_ELC_FILES = $(RUNTIME_EL_FILES:.el=.elc)
 
 KL_FILES = \
 	KLambda/toplevel.kl \
@@ -78,7 +80,7 @@ endif
 # ----------------------------------------------------------------------------
 # Targets
 
-.PHONY: all compile clean distclean test help
+.PHONY: all compile install uninstall check-install-dir clean test help
 
 all: compile   ## Default target: byte-compile (and native-compile if supported) all .el files
 
@@ -103,19 +105,43 @@ detangle: ## Update shen-elisp.org from edits made in the .el files
 		--eval "(with-current-buffer (find-file-noselect \"shen-elisp.org\") (save-buffer))"
 
 clean: ## Remove all compiled .elc, .eln files and generated shen-elisp.el
-	rm -f $(ELC_FILES) *.eln
+	rm -f $(ELC_FILES) test/test-shen-repl.elc *.eln
 	rm -f shen-elisp.el
 
 .PHONY: test
 
-test: ## Run the ERT tests
+test/test-shen-repl.elc: test/test-shen-repl.el shen-repl.elc
+	$(BATCH) -l shen-repl.elc --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+
+test: test/test-shen-repl.elc ## Run the ERT tests
 	$(BATCH) -l shen-primitives.el -l test/test-shen-01.el \
+		-l test/test-shen-repl.elc \
 		-f ert-run-tests-batch-and-exit
+
+check-install-dir:
+	@if [ -z "$(INSTALL_DIR)" ]; then \
+		printf "Error: INSTALL_DIR is not set.\n" >&2; \
+		printf "Usage: make install INSTALL_DIR=/path/to/install/dir\n" >&2; \
+		exit 1; \
+	fi
+
+install: check-install-dir $(RUNTIME_ELC_FILES) ## Install runtime files (usage: make install INSTALL_DIR=/path/to/dir)
+	mkdir -p "$(INSTALL_DIR)"
+	cp -f $(RUNTIME_EL_FILES) $(RUNTIME_ELC_FILES) "$(INSTALL_DIR)/"
+	@printf "Installed shen-elisp to %s\n" "$(INSTALL_DIR)"
+
+uninstall: check-install-dir ## Remove installed files (usage: make uninstall INSTALL_DIR=/path/to/dir)
+	@for file in $(RUNTIME_EL_FILES) $(RUNTIME_ELC_FILES); do \
+		rm -f "$(INSTALL_DIR)/$$file" || exit $$?; \
+	done
 
 help: ## Display this help message
 	@printf "Usage: make [TARGET] [EMACS=/path/to/emacs]\n\n"
 	@printf "Detected Emacs: %s (native-comp: %s)\n\n" "$(EMACS)" "$(EMACS_NATIVE_COMP_AVAILABLE)"
 	@printf "Targets:\n"
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@printf "\nNote:\n"
+	@printf "To build all from scratch, use:          make clean all\n"
+	@printf "To install inside ~/.emacs.d/utils, use: make install INSTALL_DIR=~/.emacs.d/utils\n\n"
 
 # ----------------------------------------------------------------------------
