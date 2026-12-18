@@ -204,8 +204,115 @@
     (modify-syntax-entry ?` "_" table)
     table))
 
+(defun shen/repl-shen-mode-available-p ()
+  "Return non-nil if Shen highlighting is available."
+  (let ((available
+         (condition-case nil
+             (progn
+               ;; The mode may be installed without an active autoload.
+               (unless (and (fboundp 'shen-mode)
+                            (boundp 'shen-font-lock-keywords)
+                            (boundp 'shen-mode-syntax-table))
+                 (require 'shen-mode nil t))
+               (and (fboundp 'shen-mode)
+                    (boundp 'shen-font-lock-keywords)
+                    (boundp 'shen-mode-syntax-table)))
+           (error nil))))
+    (unless available
+      (display-warning
+       'shen-repl
+       "shen-mode is unavailable or could not be loaded. Install it for REPL syntax highlighting."
+       :warning))
+    available))
+
+;; Fontify input separately so output cannot affect its syntax.
+(defvar-local shen/repl--highlighting-enabled nil)
+(defvar-local shen/repl--live-overlays nil)
+
+(defun shen/repl--enable-highlighting ()
+  "Load optional Shen highlighting or warn and leave it disabled."
+  (setq shen/repl--highlighting-enabled
+        (condition-case nil
+            (progn
+              (unless (and (fboundp 'shen-mode)
+                           (boundp 'shen-font-lock-keywords)
+                           (boundp 'shen-mode-syntax-table))
+                (require 'shen-mode nil t))
+              (and (fboundp 'shen-mode)
+                   (boundp 'shen-font-lock-keywords)
+                   (boundp 'shen-mode-syntax-table)))
+          (error nil)))
+  (unless shen/repl--highlighting-enabled
+    (display-warning
+     'shen-repl
+     "shen-mode is unavailable. Install it for REPL syntax highlighting."
+     :warning)))
+
+(defun shen/repl--clear-live-highlighting ()
+  (mapc #'delete-overlay shen/repl--live-overlays)
+  (setq shen/repl--live-overlays nil))
+
+(defun shen/repl--highlight-region (beg end)
+  "Return highlighting overlays for the input between BEG and END."
+  (when (and (fboundp 'shen-mode)
+             (boundp 'shen-font-lock-keywords)
+             (boundp 'shen-mode-syntax-table))
+    (condition-case err
+        (let ((text (buffer-substring-no-properties beg end)))
+          (let ((spans
+                 (with-temp-buffer
+                   (insert text)
+                   (set-syntax-table shen-mode-syntax-table)
+                   (setq-local font-lock-defaults '(shen-font-lock-keywords))
+                   (font-lock-mode 1)
+                   (font-lock-ensure)
+                   (let ((pos (point-min)) spans)
+                     (while (< pos (point-max))
+                       (let ((next (next-single-property-change
+                                    pos 'face nil (point-max)))
+                             (face (get-text-property pos 'face)))
+                         (when face
+                           (push (list (1- pos) (1- next) face) spans))
+                         (setq pos next)))
+                     (nreverse spans)))))
+            (mapcar
+             (lambda (span)
+               (let ((overlay (make-overlay (+ beg (nth 0 span))
+                                            (+ beg (nth 1 span)))))
+                 (overlay-put overlay 'face (nth 2 span))
+                 (overlay-put overlay 'shen/repl-highlighting t)
+                 (overlay-put overlay 'evaporate t)
+                 overlay))
+             spans)))
+      (error
+       (setq shen/repl--highlighting-enabled nil)
+       (display-warning 'shen-repl
+                        (format "Shen highlighting failed: %s"
+                                (error-message-string err))
+                        :warning)
+       nil))))
+
+(defun shen/repl--refresh-highlighting (&rest _ignored)
+  "Rehighlight the current editable input."
+  (when shen/repl--highlighting-enabled
+    (shen/repl--clear-live-highlighting)
+    (let ((process (get-buffer-process (current-buffer))))
+      (when process
+        (setq shen/repl--live-overlays
+              (shen/repl--highlight-region
+               (marker-position (process-mark process)) (point-max)))))))
+
+(defun shen/repl--remove-highlighting ()
+  (remove-overlays (point-min) (point-max) 'shen/repl-highlighting t)
+  (setq shen/repl--live-overlays nil))
+
 (defun shen/repl-input-sender (_proc input)
   "Set `shen/repl-input' to INPUT."
+  (when shen/repl--highlighting-enabled
+    (shen/repl--clear-live-highlighting)
+    (shen/repl--highlight-region
+     (marker-position comint-last-input-start)
+     (marker-position comint-last-input-end)))
   (setq shen/repl-input input))
 
 (defun shen/repl-pm ()
@@ -218,6 +325,12 @@
 
 (define-derived-mode shen/repl-mode comint-mode "shen-repl-mode"
   :syntax-table shen/syntax-table
+  (shen/repl--enable-highlighting)
+  (when shen/repl--highlighting-enabled
+    (add-hook 'after-change-functions #'shen/repl--refresh-highlighting nil t)
+    (add-hook 'comint-output-filter-functions
+              #'shen/repl--refresh-highlighting nil t)
+    (add-hook 'change-major-mode-hook #'shen/repl--remove-highlighting nil t))
   (setq-local comint-prompt-regexp shen/repl-prompt-regex)
   (setq-local comint-use-prompt-regexp t)
   (setq-local comint-prompt-read-only t)
@@ -245,7 +358,7 @@
 
 ;; [[file:shen-elisp.org::*Starting the REPL][Starting the REPL:1]]
 ;;;###autoload
-(defun shen/repl nil
+(defun shen/repl ()
   "Shen REPL implemented in Emacs Lisp.
 
 The port is still alpha so some REPL features which you might expect are not
