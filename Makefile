@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-18 00:00:23 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-18 08:23:59 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -78,7 +78,7 @@ endif
 # ----------------------------------------------------------------------------
 # Targets
 
-.PHONY: all compile clean distclean help
+.PHONY: all compile clean distclean test help
 
 all: compile   ## Default target: byte-compile (and native-compile if supported) all .el files
 
@@ -102,11 +102,15 @@ detangle: ## Update shen-elisp.org from edits made in the .el files
 		          (org-babel-detangle f))" \
 		--eval "(with-current-buffer (find-file-noselect \"shen-elisp.org\") (save-buffer))"
 
-clean: ## Remove all compiled .elc and .eln files
+clean: ## Remove all compiled .elc, .eln files and generated shen-elisp.el
 	rm -f $(ELC_FILES) *.eln
-
-distclean: clean ## Remove compiled files and generated shen-elisp.el
 	rm -f shen-elisp.el
+
+.PHONY: test
+
+test: ## Run the ERT tests
+	$(BATCH) -l shen-primitives.el -l test/test-shen-01.el \
+		-f ert-run-tests-batch-and-exit
 
 help: ## Display this help message
 	@printf "Usage: make [TARGET] [EMACS=/path/to/emacs]\n\n"
