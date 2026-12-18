@@ -96,7 +96,10 @@
           :annotation-function #'shen/repl-annotate-type-or-arity)))
 
 (defun shen/repl-annotate-type-or-arity (S)
-  (let ((signature (cl-member-if (lambda (F) (string-equal (symbol-name (car F)) S)) shen/shen.*signedfuncs*)))
+  (let ((signature shen/shen.*signedfuncs*))
+    (while (and signature
+                (not (string-equal (symbol-name (car (car signature))) S)))
+      (setq signature (cdr signature)))
     (if signature
         (format " : %s" (cdr (car signature)))
       (let ((arity (condition-case nil (shen/arity S) (error -1))))

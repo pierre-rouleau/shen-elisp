@@ -64,7 +64,8 @@
 ;; - Fix: `shen/internal/*bugfix-overrides*':
 ;;        - `shen/untrack' was not quoting shen/*tracking* in the shen/set form,
 ;;          causing a runtime bug.
-;; - Fix: byte compilation error of `shen/shen\.dict-values': add (require 'subr-x) .
+;; - Fix: byte compilation error of `shen/shen\.dict-values' in a way that
+;;        supports Emacs back to Emacs 24.3:
 
 ;; ---------------------------------------------------------------------------
 ;;; Code
@@ -75,8 +76,6 @@
 
 ;; Declare this optional variable special without giving it a value.
 (defvar pp-max-width)
-
-(require 'subr-x)                       ; use: `hash-table-values'
 ;; Dependencies:1 ends here
 
 ;; [[file:shen-elisp.org::*Implementation Constants][Implementation Constants:1]]
@@ -417,6 +416,9 @@
 ;; Streams and I/O:1 ends here
 
 ;; [[file:shen-elisp.org::*Streams and I/O][Streams and I/O:2]]
+(defvar shen/shen-buffer nil
+  "Non-nil in a buffer opened as a Shen stream.")
+
 (defun shen/open (Path Direction)
   (let* ((Path (concat (file-name-as-directory (shen/value '*home-directory*))
                        (file-relative-name Path)))
@@ -1311,11 +1313,15 @@
                                 (shen/address-> Dict 2 (1- Count))
                                 Key)))))
         (shen.dict-keys . (defun shen/shen\.dict-keys (Dict)
-                            (let* ((Contents (shen/<-address Dict 3)))
-                              (hash-table-keys Contents))))
+                            (let ((Contents (shen/<-address Dict 3))
+                                  (keys nil))
+                              (maphash (lambda (key _value) (push key keys)) Contents)
+                              keys)))
         (shen.dict-values . (defun shen/shen\.dict-values (Dict)
-                              (let* ((Contents (shen/<-address Dict 3)))
-                                (hash-table-values Contents))))
+                              (let ((Contents (shen/<-address Dict 3))
+                                    (values nil))
+                                (maphash (lambda (_key value) (push value values)) Contents)
+                                values)))
         (shen.dict-fold . (defun shen/shen.dict-fold (F Dict Acc)
                             (let ((Contents (shen/<-address Dict 3))
                                   (NewAcc Acc))

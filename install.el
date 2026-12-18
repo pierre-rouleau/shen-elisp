@@ -14,14 +14,12 @@
 ;;   removed it.
 ;; - Fix `compile-and-load': byte-compile-file takes only 1 argument.
 ;; - Fix: add declaration for shen/repl
-;; - Fix: require subr-x
 ;; - Fix: `eval-klambda-files' string: double quotes are now escaped.
 ;;        Change generated code to support Emacs 29 where max-specpdl-size is deprecated.
+;; - Fix: `shen/change-back' to support Emacs 24.3
 
 ;; ---------------------------------------------------------------------------
 ;;; Code
-
-(require 'subr-x)   ; use `hash-table-keys'
 
 (declare-function shen/repl "shen-repl" ())
 
@@ -121,10 +119,16 @@
          (spelling->character
           (let ((hash (make-hash-table :test 'equal)))
             (mapc (lambda (spelling-character)
-                    (puthash (nth 0 spelling-character) (nth 1 spelling-character) hash))
+                    (puthash (nth 0 spelling-character)
+                             (nth 1 spelling-character)
+                             hash))
                   shen/*spelling->illegal-character*)
             hash))
-         (spellings (hash-table-keys spelling->character))
+         (spellings (let ((keys nil))
+                      (maphash (lambda (key _value)
+                                 (push key keys))
+                               spelling->character)
+                      keys))
          (get-character-and-remaining
           (lambda (S)
             (let ((found-at-index (shen/internal/index-of (lambda (spelling) (string-prefix-p spelling S)) spellings)))
