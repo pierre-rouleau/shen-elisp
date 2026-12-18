@@ -65,7 +65,12 @@
 ;;        - `shen/untrack' was not quoting shen/*tracking* in the shen/set form,
 ;;          causing a runtime bug.
 ;; - Fix: byte compilation error of `shen/shen\.dict-values' in a way that
-;;        supports Emacs back to Emacs 24.3:
+;;        supports Emacs back to Emacs 24.3 by replacing the use of
+;;        `hash-table-keys` (from subr-x.el) by explicit code that does the
+;;        same.
+;; - Fix: Move declare-functions of `shen/arity' and `shen/stoutput' at the
+;;        top of the file, before their use.
+
 
 ;; ---------------------------------------------------------------------------
 ;;; Code
@@ -73,6 +78,9 @@
 ;; [[file:shen-elisp.org::*Dependencies][Dependencies:1]]
 (require 'cl-macs)
 (require 'pp)                           ; use: `pp-buffer'
+
+(declare-function shen/arity    "ext:shen-klambda" (F))
+(declare-function shen/stoutput "ext:shen-klambda" ())
 
 ;; Declare this optional variable special without giving it a value.
 (defvar pp-max-width)
@@ -850,9 +858,6 @@
       (setq result (funcall result (car current-args)))
       (setq current-args (cdr current-args)))
     result))
-
-(declare-function shen/arity "ext:shen-klambda" (F))
-(declare-function shen/stoutput "ext:shen-klambda" ())
 
 (defun shen/internal/check-partial-application (f num-args)
   (let ((arity (condition-case nil (shen/arity (shen/internal/unprefix-symbol f)) (error -1))))
