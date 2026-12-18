@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-18 15:32:42 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-18 16:48:53 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -33,6 +33,8 @@ BATCH = $(EMACS) -Q --batch -L .
 # Files: listed in strict dependency order.
 EL_FILES = shen-primitives.el install.el shen-elisp.el shen-overlays.el shen-repl.el
 ELC_FILES = $(EL_FILES:.el=.elc)
+RUNTIME_EL_FILES = shen-primitives.el shen-elisp.el shen-overlays.el shen-repl.el
+RUNTIME_ELC_FILES = $(RUNTIME_EL_FILES:.el=.elc)
 
 KL_FILES = \
 	KLambda/toplevel.kl \
@@ -123,13 +125,15 @@ check-install-dir:
 		exit 1; \
 	fi
 
-install: check-install-dir shen-primitives.elc shen-elisp.elc shen-overlays.elc shen-repl.elc ## Install shen-*.el* files (usage: make install INSTALL_DIR=/path/to/dir)
+install: check-install-dir $(RUNTIME_ELC_FILES) ## Install runtime files (usage: make install INSTALL_DIR=/path/to/dir)
 	mkdir -p "$(INSTALL_DIR)"
-	cp -f shen-*.el shen-*.el? "$(INSTALL_DIR)/"
+	cp -f $(RUNTIME_EL_FILES) $(RUNTIME_ELC_FILES) "$(INSTALL_DIR)/"
 	@printf "Installed shen-elisp to %s\n" "$(INSTALL_DIR)"
 
 uninstall: check-install-dir ## Remove installed files (usage: make uninstall INSTALL_DIR=/path/to/dir)
-	rm -f "$(INSTALL_DIR)"/shen-*.el "$(INSTALL_DIR)"/shen-*.el?
+	@for file in $(RUNTIME_EL_FILES) $(RUNTIME_ELC_FILES); do \
+		rm -f "$(INSTALL_DIR)/$$file" || exit $$?; \
+	done
 
 help: ## Display this help message
 	@printf "Usage: make [TARGET] [EMACS=/path/to/emacs]\n\n"
