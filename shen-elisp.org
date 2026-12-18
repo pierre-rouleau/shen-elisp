@@ -2009,42 +2009,44 @@ It periodically writes to the REPL.
 #+END_SRC
 
 #+BEGIN_SRC elisp :tangle shen-repl.el
-(defun shen/repl-process nil
-  ;; Return the current buffer's process.
-  (get-buffer-process (current-buffer)))
+  (defun shen/repl-process ()
+    "Return the current buffer's process."
+    (get-buffer-process (current-buffer)))
 
-(defun shen/repl-eval (input-string)
-  (let* ((active-process (shen/repl-process))
-         (shen/repl-temp-buffer)
-         (clean-up (lambda (active-process &optional ex)
-                     (progn
-                       (funcall (shen/value '*stoutput*) t)
-                       (comint-output-filter active-process
-                                             (if ex
-                                                 (format "\n%s\n\n%s" (nth 1 ex) (shen/make-prompt))
-                                               (format "\n%s" (shen/make-prompt))))
-                       (shen/set '*stoutput* standard-output)))))
-    (condition-case ex
-        (progn
-          (shen/set '*stoutput* (shen/repl-standard-output-impl active-process))
-          (set-buffer (get-buffer *shen-repl*))
-          (let* ((Lineread
-                  (shen/compile #'shen/shen.<st_input> input-string
-                                (lambda (Err) (signal (car Err) (cdr Err)))))
-                 (It (shen/shen.record-it input-string))
-                 (History (shen/value 'shen.*history*))
-                 (NewLineread (shen/shen.retrieve-from-history-if-needed
-                               (shen/@p Lineread input-string)
-                               History))
-                 (NewHistory (shen/shen.update_history NewLineread History))
-                 (Parsed (shen/fst NewLineread)))
-            (if (not Parsed)
-                (funcall clean-up active-process)
-              (progn
-                (shen/shen.toplevel Parsed)
-                (funcall (shen/value '*stoutput*) t)
-                (comint-output-filter active-process (format "\n%s" (shen/make-prompt)))))))
-      ('shen/error (funcall clean-up active-process ex)))))
+  (defun shen/repl-eval (input-string)
+    "Evaluate INPUT-STRING as a Shen form."
+    (let* ((active-process (shen/repl-process))
+           ;; (shen/repl-temp-buffer)
+           (clean-up (lambda (active-process &optional ex)
+                       (progn
+                         (funcall (shen/value '*stoutput*) t)
+                         (comint-output-filter active-process
+                                               (if ex
+                                                   (format "\n%s\n\n%s" (nth 1 ex) (shen/make-prompt))
+                                                 (format "\n%s" (shen/make-prompt))))
+                         (shen/set '*stoutput* standard-output)))))
+      (condition-case ex
+          (progn
+            (shen/set '*stoutput* (shen/repl-standard-output-impl active-process))
+            (set-buffer (get-buffer *shen-repl*))
+            (let ((Lineread
+                   (shen/compile #'shen/shen.<st_input> (append input-string '(10))
+                                 (lambda (Err) (signal (car Err) (cdr Err))))))
+              (shen/shen.record-it input-string)
+              (let* ((history (shen/value 'shen.*history*))
+                     (newline-read (shen/shen.retrieve-from-history-if-needed
+                                    (shen/@p Lineread input-string)
+                                    history))
+                     (parsed (shen/fst newline-read)))
+                (if (not parsed)
+                    (funcall clean-up active-process)
+                  (progn
+                    (shen/shen.update_history newline-read history)
+                    (shen/shen.toplevel parsed)
+                    (funcall (shen/value '*stoutput*) t)
+                    (comint-output-filter active-process
+                                          (format "\n%s" (shen/make-prompt))))))))
+        (shen/error (funcall clean-up active-process ex)))))
 #+END_SRC
 ** The REPL Mode
 #+BEGIN_SRC elisp :tangle shen-repl.el

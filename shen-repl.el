@@ -175,7 +175,7 @@
           (shen/set '*stoutput* (shen/repl-standard-output-impl active-process))
           (set-buffer (get-buffer *shen-repl*))
           (let ((Lineread
-                 (shen/compile #'shen/shen.<st_input> input-string
+                 (shen/compile #'shen/shen.<st_input> (append input-string '(10))
                                (lambda (Err) (signal (car Err) (cdr Err))))))
             (shen/shen.record-it input-string)
             (let* ((history (shen/value 'shen.*history*))
@@ -183,10 +183,10 @@
                                   (shen/@p Lineread input-string)
                                   history))
                    (parsed (shen/fst newline-read)))
-              (shen/shen.update_history newline-read history)
               (if (not parsed)
                   (funcall clean-up active-process)
                 (progn
+                  (shen/shen.update_history newline-read history)
                   (shen/shen.toplevel parsed)
                   (funcall (shen/value '*stoutput*) t)
                   (comint-output-filter active-process
@@ -257,7 +257,8 @@ available. This is being addressed. Starting with the most unpleasant:
 - \\[keyboard-quit]  does not work and is ignore.
 - When expressions/functions, etc are compiled to Elisp the byte-compiler spits
   out warnings that may steal focus away from the REPL.
-- comments are not supported in the REPL.
+- Line comments and complete block comments are supported, but block comments
+  cannot span submissions.
 "
   (interactive)
   (let (old-point)
