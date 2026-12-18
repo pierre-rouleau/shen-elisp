@@ -1,12 +1,18 @@
-;; -*- lexical-binding: t -*-
+;;; shen-repl.el --- Shen REPL -*- lexical-binding: t; -*-
+
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 
 ;; [[file:shen-elisp.org::*Shen REPL][Shen REPL:2]]
+
+;; ---------------------------------------------------------------------------
+;;; Code:
+
 (require 'comint)
 (require 'shen-primitives)
 (require 'shen-elisp)
 (require 'shen-overlays)
+
 ;; Shen REPL:2 ends here
 
 ;; [[file:shen-elisp.org::*Credits][Credits:1]]
@@ -21,11 +27,11 @@
 ;; [[file:shen-elisp.org::*Prompt][Prompt:1]]
 (defconst shen/repl-prompt-regex
   (rx line-start
-      (char ?( )
-            (1+ digit)
-            (or (char ?-) (char ?+))
-            (char ?))
-      (char ? )))
+      "("
+      (1+ digit)
+      (any "-+")
+      ")"
+      " "))
 ;; Prompt:1 ends here
 
 ;; [[file:shen-elisp.org::*Prompt][Prompt:2]]
@@ -35,7 +41,10 @@
           (if (shen/internal/shen->predicate (shen/value 'shen.*tc*))
               "+"
             "-")))
+
+(defvaralias 'shen/repl-mode-map 'shen/repl-map)
 ;; Prompt:2 ends here
+
 
 ;; [[file:shen-elisp.org::*Input Events][Input Events:1]]
 (defvar shen/repl-map
@@ -44,8 +53,6 @@
     (define-key map "\C-m" 'shen/repl-return)
     (define-key map "\t" 'shen/repl-tab)
     map))
-
-(defvaralias 'shen/repl-mode-map 'shen/repl-map)
 
 (defun shen/repl-return nil
   (interactive)
@@ -89,10 +96,13 @@
           :annotation-function #'shen/repl-annotate-type-or-arity)))
 
 (defun shen/repl-annotate-type-or-arity (S)
-  (let ((signature (member-if (lambda (F) (string-equal (symbol-name (car F)) S)) shen/shen.*signedfuncs*)))
+  (let ((signature shen/shen.*signedfuncs*))
+    (while (and signature
+                (not (string-equal (symbol-name (car (car signature))) S)))
+      (setq signature (cdr signature)))
     (if signature
         (format " : %s" (cdr (car signature)))
-      (let ((arity (condition-case ex (shen/arity S) ('error -1))))
+      (let ((arity (condition-case nil (shen/arity S) (error -1))))
         (if (not (eq arity -1))
             (format "%d" arity)
           "")))))
@@ -100,6 +110,7 @@
 
 ;; [[file:shen-elisp.org::*Sending Input][Sending Input:1]]
 (defvar shen/repl-input)
+(defconst *shen-repl* "*shen-repl*")
 
 (defun shen/repl-send-input nil
   (interactive)
@@ -109,7 +120,7 @@
         (progn
           (shen/shen.initialise_environment)
           (shen/repl-eval (string-to-list shen/repl-input)))
-      ('error
+      (error
        (comint-output-filter (shen/repl-process) (format "%s\n%s" ex  (shen/make-prompt)))
        (signal (car ex) (cdr ex))))
     (with-current-buffer *shen-repl*
@@ -147,9 +158,10 @@
   ;; Return the current buffer's process.
   (get-buffer-process (current-buffer)))
 
+;; [:todo 2026-12-17, by Pierre Rouleau: `shen/repl-eval ' code is suspicious. ]
 (defun shen/repl-eval (input-string)
   (let* ((active-process (shen/repl-process))
-         (shen/repl-temp-buffer)
+         ;; (shen/repl-temp-buffer)
          (clean-up (lambda (active-process &optional ex)
                      (progn
                        (funcall (shen/value '*stoutput*) t)
@@ -162,33 +174,34 @@
         (progn
           (shen/set '*stoutput* (shen/repl-standard-output-impl active-process))
           (set-buffer (get-buffer *shen-repl*))
-          (let* ((Lineread
-                  (shen/compile #'shen/shen.<st_input> input-string
-                                (lambda (Err) (signal (car Err) (cdr Err)))))
-                 (It (shen/shen.record-it input-string))
-                 (History (shen/value 'shen.*history*))
-                 (NewLineread (shen/shen.retrieve-from-history-if-needed
-                               (shen/@p Lineread input-string)
-                               History))
-                 (NewHistory (shen/shen.update_history NewLineread History))
-                 (Parsed (shen/fst NewLineread)))
-            (if (not Parsed)
-                (funcall clean-up active-process)
-              (progn
-                (shen/shen.toplevel Parsed)
-                (funcall (shen/value '*stoutput*) t)
-                (comint-output-filter active-process (format "\n%s" (shen/make-prompt)))))))
-      ('shen/error (funcall clean-up active-process ex)))))
+          (let ((Lineread
+                 (shen/compile #'shen/shen.<st_input> input-string
+                               (lambda (Err) (signal (car Err) (cdr Err))))))
+            (shen/shen.record-it input-string)
+            (let* ((history (shen/value 'shen.*history*))
+                   (newline-read (shen/shen.retrieve-from-history-if-needed
+                                  (shen/@p Lineread input-string)
+                                  history))
+                   (parsed (shen/fst newline-read)))
+              (shen/shen.update_history newline-read history)
+              (if (not parsed)
+                  (funcall clean-up active-process)
+                (progn
+                  (shen/shen.toplevel parsed)
+                  (funcall (shen/value '*stoutput*) t)
+                  (comint-output-filter active-process
+                                        (format "\n%s" (shen/make-prompt))))))))
+      (shen/error (funcall clean-up active-process ex)))))
 ;; Evaluating User Input:2 ends here
 
 ;; [[file:shen-elisp.org::*The REPL Mode][The REPL Mode:1]]
 (defconst shen/syntax-table
   (let ((table (make-syntax-table lisp-mode-syntax-table)))
-    (modify-syntax-entry 59 "_") ;; semi-colon
-    (modify-syntax-entry ?, "_")
-    (modify-syntax-entry ?# "_")
-    (modify-syntax-entry ?' "_")
-    (modify-syntax-entry ?` "_")
+    (modify-syntax-entry 59 "_" table) ;; semi-colon
+    (modify-syntax-entry ?, "_" table)
+    (modify-syntax-entry ?# "_" table)
+    (modify-syntax-entry ?' "_" table)
+    (modify-syntax-entry ?` "_" table)
     table))
 
 (defun shen/repl-input-sender (_proc input)
@@ -204,29 +217,29 @@
 
 (define-derived-mode shen/repl-mode comint-mode "shen-repl-mode"
   :syntax-table shen/syntax-table
-  (setq comint-prompt-regexp shen/repl-prompt-regex)
-  (setq comint-use-prompt-regexp t)
-  (setq comint-prompt-read-only t)
-  (setq comint-input-sender 'shen/repl-input-sender)
+  (setq-local comint-prompt-regexp shen/repl-prompt-regex)
+  (setq-local comint-use-prompt-regexp t)
+  (setq-local comint-prompt-read-only t)
+  (setq-local comint-input-sender 'shen/repl-input-sender)
+  (setq-local comint-process-echoes nil)
   (setq-local comment-use-syntax 'undecided)
-  (set (make-local-variable 'completion-at-point-functions)
-       '(comint-replace-by-expanded-history
-         shen/repl-complete-filename
-         shen/repl-completion-at-point))
+  (setq-local completion-at-point-functions
+              '(comint-replace-by-expanded-history
+                shen/repl-complete-filename
+                shen/repl-completion-at-point))
   (unless (comint-check-proc (current-buffer))
     (condition-case nil
         (start-process "shen/repl" (current-buffer) "cat")
       (file-error (start-process "shen/repl" (current-buffer) "hexl")))
     (set-process-query-on-exit-flag (shen/repl-process) nil)
     (goto-char (point-max))
-    (set (make-local-variable 'comint-inhibit-carriage-motion) t)
+    (setq-local comint-inhibit-carriage-motion t)
     (insert shen/shen.credits)
     (shen/repl-set-pm (point-max))
     (comint-output-filter (shen/repl-process) "(0-) ")
     (set-marker comint-last-input-start (shen/repl-pm))
     (set-process-filter (get-buffer-process (current-buffer)) 'comint-output-filter)))
 
-(defconst *shen-repl* "*shen-repl*")
 ;; The REPL Mode:1 ends here
 
 ;; [[file:shen-elisp.org::*Starting the REPL][Starting the REPL:1]]

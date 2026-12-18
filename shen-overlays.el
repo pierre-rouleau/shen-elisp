@@ -1,9 +1,18 @@
+;;; shen-overlays.el --- Shen replacement functions  -*- lexical-binding: t; -*-
 ;; [[file:shen-elisp.org::*License][License:1]]
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 ;; License:1 ends here
 
+;; ---------------------------------------------------------------------------
+;;; Code
+
+
 ;; [[file:shen-elisp.org::*Questions][Questions:1]]
+(require 'shen-primitives)
+(require 'shen-elisp)
+
+
 (defun shen/y-or-n? (S)
   (progn
     (shen/shen.prhush (shen/shen.proc-nl S) (shen/stoutput))
