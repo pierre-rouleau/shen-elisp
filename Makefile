@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-18 08:23:59 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-18 12:11:36 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -78,7 +78,7 @@ endif
 # ----------------------------------------------------------------------------
 # Targets
 
-.PHONY: all compile clean distclean test help
+.PHONY: all compile install uninstall check-install-dir clean test help
 
 all: compile   ## Default target: byte-compile (and native-compile if supported) all .el files
 
@@ -112,10 +112,28 @@ test: ## Run the ERT tests
 	$(BATCH) -l shen-primitives.el -l test/test-shen-01.el \
 		-f ert-run-tests-batch-and-exit
 
+check-install-dir:
+	@if [ -z "$(INSTALL_DIR)" ]; then \
+		printf "Error: INSTALL_DIR is not set.\n" >&2; \
+		printf "Usage: make install INSTALL_DIR=/path/to/install/dir\n" >&2; \
+		exit 1; \
+	fi
+
+install: check-install-dir shen-primitives.elc shen-elisp.elc shen-overlays.elc shen-repl.elc ## Install shen-*.el* files (usage: make install INSTALL_DIR=/path/to/dir)
+	mkdir -p "$(INSTALL_DIR)"
+	cp -f shen-*.el shen-*.el? "$(INSTALL_DIR)/"
+	@printf "Installed shen-elisp to %s\n" "$(INSTALL_DIR)"
+
+uninstall: check-install-dir ## Remove installed files (usage: make uninstall INSTALL_DIR=/path/to/dir)
+	rm -f "$(INSTALL_DIR)"/shen-*.el "$(INSTALL_DIR)"/shen-*.el?
+
 help: ## Display this help message
 	@printf "Usage: make [TARGET] [EMACS=/path/to/emacs]\n\n"
 	@printf "Detected Emacs: %s (native-comp: %s)\n\n" "$(EMACS)" "$(EMACS_NATIVE_COMP_AVAILABLE)"
 	@printf "Targets:\n"
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@printf "\nNote:\n"
+	@printf "To build all from scratch, use:          make clean all\n"
+	@printf "To install inside ~/.emacs.d/utils, use: make install INSTALL_DIR=~/.emacs.d/utils\n\n"
 
 # ----------------------------------------------------------------------------
