@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-18 16:48:53 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-19 11:05:09 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -31,7 +31,9 @@ EMACS ?= emacs
 BATCH = $(EMACS) -Q --batch -L .
 
 # Files: listed in strict dependency order.
-EL_FILES = shen-primitives.el install.el shen-elisp.el shen-overlays.el shen-repl.el
+# Instead of identifying the dependencies, the compilation order is specified by the list since
+# the number of files is currently small.  If it grows we should depend on a .elc dependencies.
+EL_FILES = shen-primitives.el install.el shen-elisp.el shen-overlays.el shen-elisp-ffi.el shen-repl.el
 ELC_FILES = $(EL_FILES:.el=.elc)
 RUNTIME_EL_FILES = shen-primitives.el shen-elisp.el shen-overlays.el shen-repl.el
 RUNTIME_ELC_FILES = $(RUNTIME_EL_FILES:.el=.elc)

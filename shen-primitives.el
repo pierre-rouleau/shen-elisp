@@ -71,7 +71,6 @@
 ;; - Fix: Move declare-functions of `shen/arity' and `shen/stoutput' at the
 ;;        top of the file, before their use.
 
-
 ;; ---------------------------------------------------------------------------
 ;;; Code
 

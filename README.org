@@ -9,10 +9,21 @@ This is an implementation of the [[http://shenlanguage.org][Shen programming lan
    editor that understands the code can be much more helpful than one that does
    not. To this end the roadmap involves a full gamut of source code
    introspection and debugging tools.
-3. If *shen-mode* is available, the shen-elisp REPL is properly fontified.
-4. You may type expressions across multiple lines.
-5. In the REPL you can interrupt a long running expression by typing ~C-g~.
-6. Stop the REPL by typing ~C-c C-d~.
+* Features
+- The *shen/repl/* Emacs Lisp function that starts a Shen REPL inside Emacs.
+  This has the following features:
+  1. If *shen-mode* is available, the shen-elisp REPL is properly fontified.
+  2. The Shen REPL supports comments and expressions typed across multiple lines.
+  3. Call Emacs Lisp functions from Shen:
+     - Pre-register an Emacs Lisp function with the *shen-export-elisp* macro
+       in your Emacs Lisp code and then call that function with the same name
+       prefixed with ~elisp.~.
+     - Call any Emacs Lisp function with the *elisp.call*
+  4. In the REPL you can interrupt a long running expression by typing ~C-g~.
+  5. Stop the REPL by typing ~C-c C-d~.
+- The FFI also supports calling Shen functions from Emacs Lisp code using the *shen-funcall*
+  Emacs Lisp function.
+
 * Installation
 This port is completely self-contained and requires Emacs 25.1
 All code byte compilation and native-compilation (on Emacs that support it)
@@ -56,12 +67,14 @@ Emacs supports native compilation:
   emacs -Q --batch -L . -l install.elc \
   	--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
   	          (eval-klambda-files *klambda-files*))"
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"    || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp.el"    || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-overlays.el" || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-overlays.el" || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"     || { status=$?; rm -f "shen-repl.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-repl.el"     || { status=$?; rm -f "shen-repl.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"     || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp.el"     || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-overlays.el"  || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-overlays.el"  || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-ffi.el" || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp-ffi.el" || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"      || { status=$?; rm -f "shen-repl.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-repl.el"      || { status=$?; rm -f "shen-repl.elc"; exit $status; }
 #+end_src
 
 If it does not support native compilation use this instead:
@@ -72,9 +85,10 @@ If it does not support native compilation use this instead:
   emacs -Q --batch -L . -l install.elc \
   	--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
   	          (eval-klambda-files *klambda-files*))"
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"    || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-overlays.el" || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"     || { status=$?; rm -f "shen-repl.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"     || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-overlays.el"  || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-ffi.el" || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
+ emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"       || { status=$?; rm -f "shen-repl.elc"; exit $status; }
 #+end_src
 
 
