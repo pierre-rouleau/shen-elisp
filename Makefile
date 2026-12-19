@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-19 13:37:52 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-19 14:13:48 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -186,7 +186,7 @@ help: ## Display this help message
 	@printf "Targets:\n"
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@printf "\nNote:\n"
-	@printf "To build all from scratch, use:          make clean all\n"
+	@printf "To build all from scratch, use:          make clean && make all\n"
 	@printf "To install inside ~/.emacs.d/utils, use: make install INSTALL_DIR=\$$HOME/.emacs.d/utils\n\n"
 
 
