@@ -251,11 +251,11 @@
 (defun load-only ()
   (progn
     (compile-and-load "shen-primitives.el")
-    (compile-and-load "install.el")))
+    (compile-and-load "shen--install.el")))
 (defun runner ()
   (progn
     (compile-and-load "shen-primitives.el")
-    (compile-and-load "install.el")
+    (compile-and-load "shen--install.el")
     (eval-klambda-files *klambda-files*)
     (compile-and-load "shen-elisp.el")
     (compile-and-load "shen-overlays.el")

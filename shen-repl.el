@@ -12,6 +12,7 @@
 (require 'shen-primitives)
 (require 'shen-elisp)
 (require 'shen-overlays)
+(require 'shen-elisp-ffi)         ; use: `shen/ensure-environment-initialized'
 
 ;; Shen REPL:2 ends here
 
@@ -453,10 +454,12 @@ comments cannot span submissions."
         (load "shen-elisp")
         (load "shen-overlays")
         (setq lexical-binding 't)
+        (shen/ensure-environment-initialized)
         (shen/set 'shen.*history* '())
         (shen/set '*home-directory* "")
         (shen/set 'shen.*tc* 'false)
-        (unless (zerop (buffer-size)) (setq old-point (point)))
+        (unless (zerop (buffer-size))
+          (setq old-point (point)))
         (shen/repl-mode)))
     (switch-to-buffer *shen-repl*)
     (when old-point (push-mark old-point))))

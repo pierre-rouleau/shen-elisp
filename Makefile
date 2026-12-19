@@ -3,20 +3,35 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-18 16:48:53 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-19 14:13:48 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
 #
-#
 
+# Controls the complete build of the shen-elisp files.  This project must
+# generate Emacs Lisp code from the Shen KLambda files.  This is done by the
+# logic located in the shen--install.el file.  That file uses the shen-primitives.el
+# logic.  The shen-primitives.el is therefore compiled first, then shen--install.el
+# is compiled and then used to build the file shen-elisp.el.  The
+# shen-elisp.el is then compiled and the remaining files are compiled in order
+# of their dependencies.
+#
+# The file shen-elisp.el is a generated file.  It could be excluded from the
+# list of files committed in the project, but that would mean that every user
+# would have to build it using GNU Make.  It may also be a little slow on some
+# systems.  Therefore the generated file is committed, simplifying the build
+# for most users while allowing the evolution of the project to support later
+# versions of Shen by updating the KLambda files.
+#
+# The Emacs Lisp files are byte compiled.  They are also natively-compiled if
+# your Emacs supports native compilation.
 
 # ----------------------------------------------------------------------------
 # Dependencies
 # ------------
 #
-#
-
+# GNU Make, POSIX compliant shell.
 
 # ----------------------------------------------------------------------------
 # Code
@@ -29,12 +44,23 @@
 # Allow overriding the Emacs binary at the command line.
 EMACS ?= emacs
 BATCH = $(EMACS) -Q --batch -L .
+WITH_EMACS_NATIVE_COMP := $(shell $(EMACS) --batch --eval '(when \
+                                                      (and (fboundp (quote native-comp-available-p)) \
+                                                           (native-comp-available-p)) \
+                                                        (princ "yes"))' 2>/dev/null)
 
-# Files: listed in strict dependency order.
-EL_FILES = shen-primitives.el install.el shen-elisp.el shen-overlays.el shen-repl.el
-ELC_FILES = $(EL_FILES:.el=.elc)
-RUNTIME_EL_FILES = shen-primitives.el shen-elisp.el shen-overlays.el shen-repl.el
-RUNTIME_ELC_FILES = $(RUNTIME_EL_FILES:.el=.elc)
+# Source Code files (listed by alphabetical order, not the order of their compilation)
+EL_FILES := shen--install.el \
+	    shen-elisp-ffi.el \
+	    shen-elisp.el \
+	    shen-overlays.el \
+	    shen-primitives.el \
+	    shen-repl.el
+ELC_FILES := $(EL_FILES:.el=.elc)
+
+# Run-Time files: all files except shen--install.el
+RT_EL_FILES = $(filter-out shen--install.el, $(EL_FILES))
+RT_ELC_FILES = $(RT_EL_FILES:.el=.elc)
 
 KL_FILES = \
 	KLambda/toplevel.kl \
@@ -54,21 +80,12 @@ KL_FILES = \
 	KLambda/types.kl
 
 # ----------------------------------------------------------------------------
-# Define Emacs capabilities - native compilation
-# ----------------------------------------------
-
-HAVE_NATIVE_COMP := $(shell $(EMACS) --batch --eval '(when \
-                                                      (and (fboundp (quote native-comp-available-p)) \
-                                                           (native-comp-available-p)) \
-                                                        (princ "yes"))' 2>/dev/null)
-
-# ----------------------------------------------------------------------------
 # Rules
 
 # Single .el file byte-compile to .elc rule
 .SUFFIXES: .el .elc
 
-ifeq ($(HAVE_NATIVE_COMP), yes)
+ifeq ($(WITH_EMACS_NATIVE_COMP), yes)
 .el.elc:
 	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "$<" || { status=$$?; rm -f "$@"; exit $$status; }
 	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
@@ -80,7 +97,7 @@ endif
 # ----------------------------------------------------------------------------
 # Targets
 
-.PHONY: all compile install uninstall check-install-dir clean test help
+.PHONY: all compile install uninstall check-install-dir clean clean-eln test help print-eln-dir
 
 all: compile   ## Default target: byte-compile (and native-compile if supported) all .el files
 
@@ -88,27 +105,55 @@ all: compile   ## Default target: byte-compile (and native-compile if supported)
 compile: $(ELC_FILES)  ## Byte-compile (and native-compile) all .el files in dependency order
 
 # Explicit dependency chain so make compiles prerequisites before dependents
-install.elc: shen-primitives.elc
-shen-elisp.el: shen-primitives.elc install.elc $(KL_FILES)
+shen--install.elc: shen-primitives.elc
+shen-elisp.el: shen-primitives.elc shen--install.elc $(KL_FILES)
 	$(BATCH) \
-		-l install.elc \
+		-l shen--install.elc \
 		--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
 		          (eval-klambda-files *klambda-files*))"
-shen-elisp.elc: shen-primitives.elc shen-elisp.el
-shen-overlays.elc: shen-primitives.elc shen-elisp.elc
-shen-repl.elc: shen-primitives.elc shen-elisp.elc shen-overlays.elc
+shen-elisp-ffi.elc:  shen-primitives.elc shen-elisp.elc
+shen-elisp.elc:      shen-primitives.elc
+shen-overlays.elc:   shen-primitives.elc shen-elisp.elc
+# shen-primitives.elc:
+shen-repl.elc:       shen-primitives.elc shen-elisp.elc shen-overlays.elc shen-elisp-ffi.elc
+
 
 detangle: ## Update shen-elisp.org from edits made in the .el files
 	$(BATCH) --eval "(require 'ob-tangle)" \
-		--eval "(dolist (f '(\"shen-primitives.el\" \"install.el\" \"shen-overlays.el\" \"shen-repl.el\")) \
+		--eval "(dolist (f '(\"shen-primitives.el\" \"shen--install.el\" \"shen-overlays.el\" \"shen-repl.el\")) \
 		          (org-babel-detangle f))" \
 		--eval "(with-current-buffer (find-file-noselect \"shen-elisp.org\") (save-buffer))"
 
-clean: ## Remove all compiled .elc, .eln files and generated shen-elisp.el
-	rm -f $(ELC_FILES) test/test-shen-repl.elc *.eln
+ifeq ($(WITH_EMACS_NATIVE_COMP), yes)
+clean-eln:
+	@$(EMACS) --batch --eval "\
+	  (let ((targets (split-string \"$(basename $(EL_FILES))\"))) \
+	    (if (and targets \
+	             (boundp 'native-comp-eln-load-path) \
+	             (boundp 'comp-native-version-dir)) \
+	        (let* ((eln-dir (expand-file-name comp-native-version-dir \
+	                                          (car native-comp-eln-load-path))) \
+	               (regexp (concat \"^\" (regexp-opt targets t) \"-.*[.]eln$$\"))) \
+	          (if (file-directory-p eln-dir) \
+	              (let ((matches (directory-files eln-dir t regexp))) \
+	                (if matches \
+	                    (dolist (f matches) \
+	                      (princ (format \"Deleting %s\\n\" f)) \
+	                      (delete-file f)) \
+	                  (princ (format \"No matching .eln files in %s\\n\" eln-dir)))) \
+	            (princ (format \"Directory not found: %s\\n\" eln-dir)))) \
+	      (princ (format \"Skipped: targets=%S native-comp=%S\\n\" \
+	                     targets (boundp 'native-comp-eln-load-path)))))"
+else
+clean-eln:
+	@printf "No eln files to delete. This Emacs does not support native compilation\n"
+endif
+
+
+clean: clean-eln ## Remove all compiled .elc, .eln files and generated shen-elisp.el
+	rm -f $(ELC_FILES) test/test-shen-repl.elc
 	rm -f shen-elisp.el
 
-.PHONY: test
 
 test/test-shen-repl.elc: test/test-shen-repl.el shen-repl.elc
 	$(BATCH) -l shen-repl.elc --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
@@ -125,23 +170,39 @@ check-install-dir:
 		exit 1; \
 	fi
 
-install: check-install-dir $(RUNTIME_ELC_FILES) ## Install runtime files (usage: make install INSTALL_DIR=/path/to/dir)
+install: check-install-dir $(RT_ELC_FILES) ## Install runtime files (usage: make install INSTALL_DIR=/path/to/dir)
 	mkdir -p "$(INSTALL_DIR)"
-	cp -f $(RUNTIME_EL_FILES) $(RUNTIME_ELC_FILES) "$(INSTALL_DIR)/"
+	cp -f $(RT_EL_FILES) $(RT_ELC_FILES) "$(INSTALL_DIR)/"
 	@printf "Installed shen-elisp to %s\n" "$(INSTALL_DIR)"
 
 uninstall: check-install-dir ## Remove installed files (usage: make uninstall INSTALL_DIR=/path/to/dir)
-	@for file in $(RUNTIME_EL_FILES) $(RUNTIME_ELC_FILES); do \
+	@for file in $(RT_EL_FILES) $(RT_ELC_FILES); do \
 		rm -f "$(INSTALL_DIR)/$$file" || exit $$?; \
 	done
 
 help: ## Display this help message
 	@printf "Usage: make [TARGET] [EMACS=/path/to/emacs]\n\n"
-	@printf "Detected Emacs: %s (native-comp: %s)\n\n" "$(EMACS)" "$(EMACS_NATIVE_COMP_AVAILABLE)"
+	@printf "Detected Emacs: %s (with%s native-comp)\n\n" "$(EMACS)" "$(if $(filter yes,$(WITH_EMACS_NATIVE_COMP)),,out)"
 	@printf "Targets:\n"
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@printf "\nNote:\n"
-	@printf "To build all from scratch, use:          make clean all\n"
-	@printf "To install inside ~/.emacs.d/utils, use: make install INSTALL_DIR=~/.emacs.d/utils\n\n"
+	@printf "To build all from scratch, use:          make clean && make all\n"
+	@printf "To install inside ~/.emacs.d/utils, use: make install INSTALL_DIR=\$$HOME/.emacs.d/utils\n\n"
 
+
+ifeq ($(WITH_EMACS_NATIVE_COMP), yes)
+help-eln: ## Print location of eln files if Emacs that support native compilation
+	@$(EMACS) --batch --eval "\
+	  (if (and (featurep 'native-compile) \
+	           (boundp 'native-comp-eln-load-path) \
+	           (boundp 'comp-native-version-dir)) \
+	      (princ (format \"%s\\n\" \
+	                     (expand-file-name comp-native-version-dir \
+	                                       (car native-comp-eln-load-path)))) \
+	    (princ \"Native compilation is not available.\\n\"))"
+else
+help-eln:
+	@printf "This Emacs does not support native compilation.\n"
+	@printf "There are no eln files.\n"
+endif
 # ----------------------------------------------------------------------------
