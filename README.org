@@ -44,14 +44,14 @@ inside a shell by executing the following command:
 
 #+begin_src elisp
   make clean && make all
-  make install INSTALL_DIR=<YOUR-EMACS-DIR-IN-LOAD-PATH>
+  make install INSTALL_DIR=/path/to/install/dir
 #+end_src
 
 For example, assuming you need to install the files inside your
 ~.emacs.d/utils~ directory, use the following command:
 
 #+begin_src elisp
-  make clean all
+  make clean && make all
   make install INSTALL_DIR=$HOME/.emacs.d/utils
 #+end_src
 

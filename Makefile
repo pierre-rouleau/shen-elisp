@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-19 13:16:58 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-19 13:37:52 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -182,7 +182,7 @@ uninstall: check-install-dir ## Remove installed files (usage: make uninstall IN
 
 help: ## Display this help message
 	@printf "Usage: make [TARGET] [EMACS=/path/to/emacs]\n\n"
-	@printf "Detected Emacs: %s (native-comp: %s)\n\n" "$(EMACS)" "$(WITH_EMACS_NATIVE_COMP)"
+	@printf "Detected Emacs: %s (with%s native-comp)\n\n" "$(EMACS)" "$(if $(filter yes,$(WITH_EMACS_NATIVE_COMP)),,out)"
 	@printf "Targets:\n"
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@printf "\nNote:\n"
