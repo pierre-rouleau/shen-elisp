@@ -1,10 +1,16 @@
-/install2.el
-/primitives.elisp
-/primitives2.el
+# Identifies files to be ignored by Git.
+# Also used by fd|fdfind  to identify directories and files to ignore
+
+# Byte-Compiled Emacs Lisp files
+*.elc
+
+# Emacs Backup files
+*~
+
+# Emacs temporary files
+.#*
+*#
+\#*
+
+# Tex files
 /*.tex
-/install.elc
-/shen-primitives.elc
-/shen-repl.elc
-/shen.elc
-/shen-overlays.elc
-/shen-elisp.elc
