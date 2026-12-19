@@ -3,20 +3,35 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-19 11:05:09 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-19 12:07:06 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
 #
-#
 
+# Controls the complete build of the shen-elisp files.  This project must
+# generate Emacs Lisp code from the Shen KLambda files.  This is done by the
+# logic located in the install.el file.  That file uses the shen-primitives.el
+# logic.  The shen-primitives.el is therefore compiled first, then install.el
+# is compiled and then used to build the file shen-elisp.el.  The
+# shen-elisp.el is then compiled and the remaining files are compiled in order
+# of their dependencies.
+#
+# The file shen-elisp.el is a generated file.  It could be excluded from the
+# list of files committed in the project, but that would mean that every user
+# would have to build it using GNU Make.  It may also be a little slow on some
+# systems.  Therefore the generated file is committed, simplifying the build
+# for most users while allowing the evolution of the project to support later
+# versions of Shen by updating the KLambda files.
+#
+# The Emacs Lisp files are byte compiled.  They are also natively-compiled if
+# your Emacs supports native compilation.
 
 # ----------------------------------------------------------------------------
 # Dependencies
 # ------------
 #
-#
-
+# GNU Make, POSIX compliant shell.
 
 # ----------------------------------------------------------------------------
 # Code
@@ -30,13 +45,18 @@
 EMACS ?= emacs
 BATCH = $(EMACS) -Q --batch -L .
 
-# Files: listed in strict dependency order.
-# Instead of identifying the dependencies, the compilation order is specified by the list since
-# the number of files is currently small.  If it grows we should depend on a .elc dependencies.
-EL_FILES = shen-primitives.el install.el shen-elisp.el shen-overlays.el shen-elisp-ffi.el shen-repl.el
+# Source Code files (listed by alphabetical order, not the order of their compilation)
+EL_FILES := install.el \
+	    shen-elisp-ffi.el \
+	    shen-elisp.el \
+	    shen-overlays.el \
+	    shen-primitives.el \
+	    shen-repl.el
 ELC_FILES = $(EL_FILES:.el=.elc)
-RUNTIME_EL_FILES = shen-primitives.el shen-elisp.el shen-overlays.el shen-repl.el
-RUNTIME_ELC_FILES = $(RUNTIME_EL_FILES:.el=.elc)
+
+# Run-Time files: all files except install.el
+RT_EL_FILES = $(filter-out install.el, $(EL_FILES))
+RT_ELC_FILES = $(RT_EL_FILES:.el=.elc)
 
 KL_FILES = \
 	KLambda/toplevel.kl \
@@ -96,9 +116,12 @@ shen-elisp.el: shen-primitives.elc install.elc $(KL_FILES)
 		-l install.elc \
 		--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
 		          (eval-klambda-files *klambda-files*))"
-shen-elisp.elc: shen-primitives.elc shen-elisp.el
-shen-overlays.elc: shen-primitives.elc shen-elisp.elc
-shen-repl.elc: shen-primitives.elc shen-elisp.elc shen-overlays.elc
+shen-elisp-ffi.elc:  shen-primitives.elc shen-elisp.elc
+shen-elisp.elc:      shen-primitives.elc
+shen-overlays.elc:   shen-primitives.elc shen-elisp.elc
+# shen-primitives.elc:
+shen-repl.elc:       shen-primitives.elc shen-elisp.elc shen-overlays.elc shen-elisp-ffi.elc
+
 
 detangle: ## Update shen-elisp.org from edits made in the .el files
 	$(BATCH) --eval "(require 'ob-tangle)" \
@@ -127,13 +150,13 @@ check-install-dir:
 		exit 1; \
 	fi
 
-install: check-install-dir $(RUNTIME_ELC_FILES) ## Install runtime files (usage: make install INSTALL_DIR=/path/to/dir)
+install: check-install-dir $(RT_ELC_FILES) ## Install runtime files (usage: make install INSTALL_DIR=/path/to/dir)
 	mkdir -p "$(INSTALL_DIR)"
-	cp -f $(RUNTIME_EL_FILES) $(RUNTIME_ELC_FILES) "$(INSTALL_DIR)/"
+	cp -f $(RT_EL_FILES) $(RT_ELC_FILES) "$(INSTALL_DIR)/"
 	@printf "Installed shen-elisp to %s\n" "$(INSTALL_DIR)"
 
 uninstall: check-install-dir ## Remove installed files (usage: make uninstall INSTALL_DIR=/path/to/dir)
-	@for file in $(RUNTIME_EL_FILES) $(RUNTIME_ELC_FILES); do \
+	@for file in $(RT_EL_FILES) $(RT_ELC_FILES); do \
 		rm -f "$(INSTALL_DIR)/$$file" || exit $$?; \
 	done
 
