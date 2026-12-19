@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-19 13:08:47 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-19 13:16:58 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -11,8 +11,8 @@
 
 # Controls the complete build of the shen-elisp files.  This project must
 # generate Emacs Lisp code from the Shen KLambda files.  This is done by the
-# logic located in the install.el file.  That file uses the shen-primitives.el
-# logic.  The shen-primitives.el is therefore compiled first, then install.el
+# logic located in the shen--install.el file.  That file uses the shen-primitives.el
+# logic.  The shen-primitives.el is therefore compiled first, then shen--install.el
 # is compiled and then used to build the file shen-elisp.el.  The
 # shen-elisp.el is then compiled and the remaining files are compiled in order
 # of their dependencies.
@@ -50,7 +50,7 @@ WITH_EMACS_NATIVE_COMP := $(shell $(EMACS) --batch --eval '(when \
                                                         (princ "yes"))' 2>/dev/null)
 
 # Source Code files (listed by alphabetical order, not the order of their compilation)
-EL_FILES := install.el \
+EL_FILES := shen--install.el \
 	    shen-elisp-ffi.el \
 	    shen-elisp.el \
 	    shen-overlays.el \
@@ -58,8 +58,8 @@ EL_FILES := install.el \
 	    shen-repl.el
 ELC_FILES := $(EL_FILES:.el=.elc)
 
-# Run-Time files: all files except install.el
-RT_EL_FILES = $(filter-out install.el, $(EL_FILES))
+# Run-Time files: all files except shen--install.el
+RT_EL_FILES = $(filter-out shen--install.el, $(EL_FILES))
 RT_ELC_FILES = $(RT_EL_FILES:.el=.elc)
 
 KL_FILES = \
@@ -105,10 +105,10 @@ all: compile   ## Default target: byte-compile (and native-compile if supported)
 compile: $(ELC_FILES)  ## Byte-compile (and native-compile) all .el files in dependency order
 
 # Explicit dependency chain so make compiles prerequisites before dependents
-install.elc: shen-primitives.elc
-shen-elisp.el: shen-primitives.elc install.elc $(KL_FILES)
+shen--install.elc: shen-primitives.elc
+shen-elisp.el: shen-primitives.elc shen--install.elc $(KL_FILES)
 	$(BATCH) \
-		-l install.elc \
+		-l shen--install.elc \
 		--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
 		          (eval-klambda-files *klambda-files*))"
 shen-elisp-ffi.elc:  shen-primitives.elc shen-elisp.elc
@@ -120,7 +120,7 @@ shen-repl.elc:       shen-primitives.elc shen-elisp.elc shen-overlays.elc shen-e
 
 detangle: ## Update shen-elisp.org from edits made in the .el files
 	$(BATCH) --eval "(require 'ob-tangle)" \
-		--eval "(dolist (f '(\"shen-primitives.el\" \"install.el\" \"shen-overlays.el\" \"shen-repl.el\")) \
+		--eval "(dolist (f '(\"shen-primitives.el\" \"shen--install.el\" \"shen-overlays.el\" \"shen-repl.el\")) \
 		          (org-babel-detangle f))" \
 		--eval "(with-current-buffer (find-file-noselect \"shen-elisp.org\") (save-buffer))"
 

@@ -43,7 +43,7 @@ supports it) all files and also re-generate the ~shen-elisp.el~ file. Do this
 inside a shell by executing the following command:
 
 #+begin_src elisp
-  make clean all
+  make clean && make all
   make install INSTALL_DIR=<YOUR-EMACS-DIR-IN-LOAD-PATH>
 #+end_src
 
@@ -62,9 +62,9 @@ Emacs supports native compilation:
 #+begin_src elisp
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "install.el" || { status=$?; rm -f "install.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "install.el" || { status=$?; rm -f "install.elc"; exit $status; }
-  emacs -Q --batch -L . -l install.elc \
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen--install.el"   || { status=$?; rm -f "shen--install.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen--install.el"   || { status=$?; rm -f "shen--install.elc"; exit $status; }
+  emacs -Q --batch -L . -l shen--install.elc \
   	--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
   	          (eval-klambda-files *klambda-files*))"
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"     || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
@@ -81,8 +81,8 @@ If it does not support native compilation use this instead:
 
 #+begin_src elisp
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "install.el" || { status=$?; rm -f "install.elc"; exit $status; }
-  emacs -Q --batch -L . -l install.elc \
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen--install.el"   || { status=$?; rm -f "shen--install.elc"; exit $status; }
+  emacs -Q --batch -L . -l shen--install.elc \
   	--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
   	          (eval-klambda-files *klambda-files*))"
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"     || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
@@ -98,6 +98,7 @@ load-path:
 - ~shen-primitives.el?~
 - ~shen-elisp.el?~
 - ~shen-overlays.el?~
+- ~shen-elisp-ffi.el?~
 - ~shen-repl.el?~
 
 
