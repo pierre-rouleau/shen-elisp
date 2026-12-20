@@ -121,6 +121,8 @@ To install the package directly from Github using `quelpa` tool:
 
 Since this is alpha software the ~:upgrade 't~ at the end always pulls the latest version.
 
+** With Spacemacs
+
 If you are a [[https://github.com/syl20bnr/spacemacs][Spacemacs]] user you can do the following:
 
 1. Add the following to the ~dotspacemacs-additional-packages~ variable:
@@ -166,7 +168,7 @@ To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html
 
 * FFI
 
-The [[file:shen-elisp-ffi.el::;;; shen-elisp-ffi.el --- Foreign Function Interface: shen <-> elisp -*- lexical-binding: t; -*-][shen-elisp-ffi.el]] file provides the ability to call an Elisp function from
+The [[https://github.com/pierre-rouleau/shen-elisp/blob/master/shen-elisp-ffi.el][shen-elisp-ffi.el]] file provides the ability to call an Elisp function from
 Shen and call Shen function from Elisp.
 
 To call an Elisp function from Shen, you can either expose the Elisp
