@@ -159,7 +159,7 @@ Then you can load the [[examples/add.shen][examples/add.shen]] file using Shen l
 specifying the relative or absolute path of the file at Shen prompt:
 
 #+begin_src shen
-  (load "/path/to/examples.add.shen")
+  (load "/path/to/examples/add.shen")
 #+end_src
 
 This was done with the current directory set at the root of this repository:
