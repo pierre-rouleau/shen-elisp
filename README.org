@@ -1,33 +1,39 @@
 #+TITLE: Shen Elisp
-#+AUTHOR: Aditya Siram
+#+AUTHOR: Aditya Siram, Pierre Rouleau
 [[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml/badge.svg?branch=master&event=push]]
 
-* Shen Elisp
-This is an implementation of the [[http://shenlanguage.org][Shen programming language]] in Elisp. The end goal is to provide:
-1. an easy way to play with Shen with no other [[Installation][installation]] hassle (assuming you use Emacs).
-2. a first-class development experience when writing Shen. The idea is that an
-   editor that understands the code can be much more helpful than one that does
-   not. To this end the roadmap involves a full gamut of source code
-   introspection and debugging tools.
+* Purpose
+This is an implementation of the [[http://shenlanguage.org][Shen programming language]] in Elisp.
+This project builds on the work done by [[https://github.com/deech/shen-elisp][Aditya Siram's shen-elisp project]].
+
+The end goal is to provide:
+1. an easy way to play with Shen with no other [[Installation][installation]] hassle (assuming you use Emacs),
+2. a first-class development experience when writing Shen on Emacs,
+3. ability to call Emacs Lisp function from Shen and Shen code from Emacs Lisp.
+
 * Features
-- The *shen/repl/* Emacs Lisp function that starts a Shen REPL inside Emacs.
-  This has the following features:
-  1. If *shen-mode* is available, the shen-elisp REPL is properly fontified.
-  2. The Shen REPL supports comments and expressions typed across multiple lines.
-  3. Call Emacs Lisp functions from Shen:
-     - Pre-register an Emacs Lisp function with the *shen-export-elisp* macro
-       in your Emacs Lisp code and then call that function with the same name
-       prefixed with ~elisp.~.
-     - Call any Emacs Lisp function with the *elisp.call*
-  4. In the REPL you can interrupt a long running expression by typing ~C-g~.
-  5. Stop the REPL by typing ~C-c C-d~.
-- The FFI also supports calling Shen functions from Emacs Lisp code using the *shen-funcall*
-  Emacs Lisp function.
+The *shen/repl/* Emacs Lisp function that starts a Shen REPL inside Emacs.
+It has the following features:
+1. If [[https://github.com/eschulte/shen-mode][shen-mode]] is available, the shen-elisp REPL buffer is fontified.
+2. The Shen REPL supports comments and expressions typed across multiple lines.
+3. Call Emacs Lisp functions from Shen:
+   - Pre-register an Emacs Lisp function with the *shen-export-elisp* macro
+     in your Emacs Lisp code and then call that function with the same name
+     prefixed with ~elisp.~.
+   - Call any Emacs Lisp function with the *elisp.call*
+4. Supports tab-completion.
+5. [[#shenelisp-ffi][FFI]] support: call Emacs Lisp function from Shen and call Shen functions from Emacs Lisp.
+6. Interrupt a long running expression in *shen/repl* by typing ~C-g~.
+7. Stop the *shen/repl* by typing ~C-d~ at an empty prompt or ~C-c C-d~ otherwise.
 
 * Installation
-This port is completely self-contained and requires Emacs 25.1
-All code byte compilation and native-compilation (on Emacs that support it)
-is controlled by a Makefile.  Type ~make help~ for more information.
+This port is completely self-contained and requires Emacs 25.1.
+
+You can just install the Emacs Lisp files as described below.
+
+You can also use the GNU Make [[Makefile][Makefile]] to rebuild everything, byte-compile
+and native-compile (on Emacs that support it) all files.
+Type ~make help~ for more information.
 
 ** Manual Download and Setup
 Download shen-elisp onto your system somewhere.
@@ -42,7 +48,7 @@ Use the available Makefile to byte-compile (and native-compile if your Emacs
 supports it) all files and also re-generate the ~shen-elisp.el~ file. Do this
 inside a shell by executing the following command:
 
-#+begin_src elisp
+#+begin_src shell
   make clean && make all
   make install INSTALL_DIR=/path/to/install/dir
 #+end_src
@@ -50,7 +56,7 @@ inside a shell by executing the following command:
 For example, assuming you need to install the files inside your
 ~.emacs.d/utils~ directory, use the following command:
 
-#+begin_src elisp
+#+begin_src shell
   make clean && make all
   make install INSTALL_DIR=$HOME/.emacs.d/utils
 #+end_src
@@ -59,7 +65,7 @@ You need a GNU compliant make for this. If you do not have make installed,
 you can execute the following commands manually using the following when your
 Emacs supports native compilation:
 
-#+begin_src elisp
+#+begin_src shell
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen--install.el"   || { status=$?; rm -f "shen--install.elc"; exit $status; }
@@ -79,7 +85,7 @@ Emacs supports native compilation:
 
 If it does not support native compilation use this instead:
 
-#+begin_src elisp
+#+begin_src shell
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen--install.el"   || { status=$?; rm -f "shen--install.elc"; exit $status; }
   emacs -Q --batch -L . -l shen--install.elc \
@@ -88,7 +94,7 @@ If it does not support native compilation use this instead:
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"     || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-overlays.el"  || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-ffi.el" || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
- emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"       || { status=$?; rm -f "shen-repl.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"      || { status=$?; rm -f "shen-repl.elc"; exit $status; }
 #+end_src
 
 
@@ -107,7 +113,7 @@ To install the package directly from Github using `quelpa` tool:
 #+BEGIN_EXAMPLE
   (quelpa
      '(shen-elisp
-        :repo "deech/shen-elisp"
+        :repo "pierre-rouleau/shen-elisp"
         :fetcher github
         :files ("shen*.el"))
      :upgrade 't)
@@ -115,81 +121,152 @@ To install the package directly from Github using `quelpa` tool:
 
 Since this is alpha software the ~:upgrade 't~ at the end always pulls the latest version.
 
+** With Spacemacs
+
 If you are a [[https://github.com/syl20bnr/spacemacs][Spacemacs]] user you can do the following:
 
 1. Add the following to the ~dotspacemacs-additional-packages~ variable:
-#+BEGIN_SRC elisp
-  dotspacemacs-additional-packages '(
-                                     (shen-elisp
-                                      :location (recipe :repo "deech/shen-elisp"
-                                                        :fetcher github
-                                                        :files ("shen*.el"))
-                                      :upgrade 't)
-                                     )
-#+END_SRC
+
+   #+BEGIN_SRC elisp
+     dotspacemacs-additional-packages '(
+                                        (shen-elisp
+                                         :location (recipe :repo "pierre-rouleau/shen-elisp"
+                                                           :fetcher github
+                                                           :files ("shen*.el"))
+                                         :upgrade 't)
+                                        )
+   #+END_SRC
 
 2. ~SPC : spacemacs/emacs-reload~
 3. Invoke ~shen/repl~ after installation has completed.
 
 It also uses the `quelpa` tool underneath.
+
 * Running
-Once the package is installed the Shen REPL should start with:
+Start the Shen-elisp repl with:
 #+BEGIN_EXAMPLE
 M-x shen/repl
 #+END_EXAMPLE
-* Getting Started
-To get started here is a sample REPL session showing how to
-- define a function,
-- toggle typechecking
-- evaluate an expression and
-- load a sample file
 
-This session assumes a file called ~add.shen~ in the ~tmp~ directory containing:
-#+BEGIN_EXAMPLE
-  (define add
-    { number --> number }
-    X -> (+ X 1))
-#+END_EXAMPLE
+To find the current working directory you can invoke Emacs *pwd* command from
+the Shen repl by typing the following at the Shen prompt:
 
-#+BEGIN_EXAMPLE
-  Shen, copyright (C) 2010-2015 Mark Tarver
-  www.shenlanguage.org, Shen 19.2
-  running under Elisp, implementation: Elisp
-  port 1.7 ported by Aditya Siram
+#+begin_src shen
+  (elisp.call "pwd" [])
+#+end_src
 
-  (0-) (define say-hello-to Name -> (@s "Hello " Name))
-  say-hello-to
+Then you can load the [[examples/add.shen][examples/add.shen]] file using Shen load command by
+specifying the relative or absolute path of the file at Shen prompt:
 
-  (1-) (say-hello-to "World")
-  "Hello World"
+#+begin_src shen
+  (load "/path/to/examples/add.shen")
+#+end_src
 
-  (2-) (tc +)
-  true
+This was done with the current directory set at the root of this repository:
 
-  (3+) (map (/. X (+ 1 X)) [1 2 3])
-  [2 3 4] : (list number)
+#+begin_src shen
+  (0-) (load "examples/add.shen")
+  add
 
-  (4+) (load "/tmp/add.shen")
-
-  add : (number --> number)
   run time: 0 secs
-
-  typechecked in 93 inferences
-  loaded : symbol
-
-  (5+) (add 1)
-  2 : number
-
-  (6+) (add "some string")
+  loaded
+  (1-) (add 4)
+  5
+  (2-) (add "5")
+  (wrong-type-argument number-or-marker-p 5)
+  (3-) (tc +)
+  true
+  (4+) (add "6")
 
   type error
 
-#+END_EXAMPLE
+
+  (5+) (tc -)
+  false : boolean
+  (6-) (define say-hello-to Name -> (@s "Hello " Name))
+  say-hello-to
+  (7-) (say-hello-to "Shen Users")
+  "Hello Shen Users"
+  (8-)
+#+end_src
 
 To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html][the website]].
-** Caveats
+
+* Shen/Elisp FFI
+
+The [[shen-elisp-ffi.el][shen-elisp-ffi.el]] file provides the ability to call an Elisp function from
+Shen and call Shen function from Elisp.
+
+To call an Elisp function from Shen, you can either expose the Elisp
+function with the *shen-export-elisp*, specifying the name of the Elisp
+function seen in Shen and the real ELisp function, like this:
+
+#+begin_src elisp
+(shen-export-elisp elisp.buffer-name buffer-name)
+(shen-export-elisp elisp.file-exists? file-exists-p t)
+(shen-export-elisp elisp.message message)
+#+end_src
+
+
+You can also call an Elisp function that has not been pre-registered with
+*elisp.call*:
+
+#+begin_src shen
+Shen, copyright (C) 2010-2015 Mark Tarver
+www.shenlanguage.org, Shen 21
+running under Elisp, implementation: aarch64-apple-darwin23.6.0
+port 1.7 ported by Aditya Siram
+
+(0-) (elisp.call "concat" ["Hello, " "Shen!"])
+"Hello, Shen!"
+(1-) (elisp.call "emacs-version" [])
+"GNU Emacs 30.2.50 (build 2, aarch64-apple-darwin23.6.0, NS appkit-2487.70 Version 14.8.2 (Build 23J126))
+ of 2025-11-26"
+(2-)
+#+end_src
+
+
+You can also call a Shen function from Elisp code.  The Shen function may be a
+built-in Shen function or a function you first define in the *shen/repl*.
+Here we define the *factorial* Shen function in the *shen/repl*:
+
+#+begin_src shen
+Shen, copyright (C) 2010-2015 Mark Tarver
+www.shenlanguage.org, Shen 21
+running under Elisp, implementation: aarch64-apple-darwin23.6.0
+port 1.7 ported by Aditya Siram
+
+(0-) (define factorial
+      0 -> 1
+      X -> (* X (factorial (- X 1))))
+factorial
+(1-) (factorial 6)
+720
+#+end_src
+
+Then you can call it from Elisp with *shen-funcall*:
+
+#+begin_src eilm
+ELISP> (require 'shen-elisp-ffi)
+shen-elisp-ffi
+
+ELISP> (shen-funcall 'factorial '2)
+2
+ (#o2, #x2, ?\C-b)
+ELISP> (shen-funcall 'factorial '6)
+720
+ (#o1320, #x2d0)
+ELISP> (emacs-version)
+"GNU Emacs 30.2.50 (build 2, aarch64-apple-darwin23.6.0, NS appkit-2487.70 Version 14.8.2 (Build 23J126))
+ of 2025-11-26"
+
+ELISP>
+#+end_src
+
+* Caveats
 - Line comments and complete block comments are supported, but block comments
   cannot span submissions.
+
 * Documentation
 This port is a literate program written using [[http://orgmode.org/worg/org-contrib/babel/][org-babel]] so the complete source
 is documented in ~shen-elisp.org~. It has also been exported to
