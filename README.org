@@ -24,7 +24,7 @@ It has the following features:
 4. Supports tab-completion.
 5. [[#shenelisp-ffi][FFI]] support: call Emacs Lisp function from Shen and call Shen functions from Emacs Lisp.
 6. Interrupt a long running expression in *shen/repl* by typing ~C-g~.
-7. Stop the *shen/repl* by typing ~C-d~.
+7. Stop the *shen/repl* by typing ~C-d~ at an empty prompt or ~C-c C-d~ otherwise.
 
 * Installation
 This port is completely self-contained and requires Emacs 25.1.
@@ -113,7 +113,7 @@ To install the package directly from Github using `quelpa` tool:
 #+BEGIN_EXAMPLE
   (quelpa
      '(shen-elisp
-        :repo "deech/shen-elisp"
+        :repo "pierre-rouleau/shen-elisp"
         :fetcher github
         :files ("shen*.el"))
      :upgrade 't)
@@ -130,7 +130,7 @@ If you are a [[https://github.com/syl20bnr/spacemacs][Spacemacs]] user you can d
    #+BEGIN_SRC elisp
      dotspacemacs-additional-packages '(
                                         (shen-elisp
-                                         :location (recipe :repo "deech/shen-elisp"
+                                         :location (recipe :repo "pierre-rouleau/shen-elisp"
                                                            :fetcher github
                                                            :files ("shen*.el"))
                                          :upgrade 't)
@@ -143,26 +143,52 @@ If you are a [[https://github.com/syl20bnr/spacemacs][Spacemacs]] user you can d
 It also uses the `quelpa` tool underneath.
 
 * Running
-Once the package is installed the Shen REPL should start with:
+Start the Shen-elisp repl with:
 #+BEGIN_EXAMPLE
 M-x shen/repl
 #+END_EXAMPLE
 
-* Getting Started
-To get started here is a sample REPL session showing how to
-- define a function,
-- toggle typechecking
-- evaluate an expression and
-- load a sample file
+To find the current working directory you can invoke Emacs *pwd* command from
+the Shen repl by typing the following at the Shen prompt:
 
-This session assumes a file called ~add.shen~ in the ~tmp~ directory containing:
 #+begin_src shen
-  (define add
-    { number --> number }
-    X -> (+ X 1))
+  (elisp.call "pwd" [])
 #+end_src
 
+Then you can load the [[examples/add.shen][examples/add.shen]] file using Shen load command by
+specifying the relative or absolute path of the file at Shen prompt:
 
+#+begin_src shen
+  (load "/path/to/examples.add.shen")
+#+end_src
+
+This was done with the current directory set at the root of this repository:
+
+#+begin_src shen
+  (0-) (load "examples/add.shen")
+  add
+
+  run time: 0 secs
+  loaded
+  (1-) (add 4)
+  5
+  (2-) (add "5")
+  (wrong-type-argument number-or-marker-p 5)
+  (3-) (tc +)
+  true
+  (4+) (add "6")
+
+  type error
+
+
+  (5+) (tc -)
+  false : boolean
+  (6-) (define say-hello-to Name -> (@s "Hello " Name))
+  say-hello-to
+  (7-) (say-hello-to "Shen Users")
+  "Hello Shen Users"
+  (8-)
+#+end_src
 
 To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html][the website]].
 
