@@ -22,7 +22,7 @@ It has the following features:
      prefixed with ~elisp.~.
    - Call any Emacs Lisp function with the *elisp.call*
 4. Supports tab-completion.
-5. FFI support: call Emacs Lisp function from Shen and call Shen functions from Emacs Lisp.
+5. [[#shenelisp-ffi][FFI]] support: call Emacs Lisp function from Shen and call Shen functions from Emacs Lisp.
 6. Interrupt a long running expression in *shen/repl* by typing ~C-g~.
 7. Stop the *shen/repl* by typing ~C-d~.
 
@@ -31,7 +31,7 @@ This port is completely self-contained and requires Emacs 25.1.
 
 You can just install the Emacs Lisp files as described below.
 
-You can also use the GNU Make [[file:Makefile::MAKEFILE FILE: Makefile][Makefile]] to rebuild everything, byte-compile
+You can also use the GNU Make [[Makefile][Makefile]] to rebuild everything, byte-compile
 and native-compile (on Emacs that support it) all files.
 Type ~make help~ for more information.
 
@@ -168,7 +168,7 @@ To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html
 
 * Shen/Elisp FFI
 
-The [[https://github.com/pierre-rouleau/shen-elisp/blob/master/shen-elisp-ffi.el][shen-elisp-ffi.el]] file provides the ability to call an Elisp function from
+The [[shen-elisp-ffi.el][shen-elisp-ffi.el]] file provides the ability to call an Elisp function from
 Shen and call Shen function from Elisp.
 
 To call an Elisp function from Shen, you can either expose the Elisp
