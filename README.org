@@ -48,7 +48,7 @@ Use the available Makefile to byte-compile (and native-compile if your Emacs
 supports it) all files and also re-generate the ~shen-elisp.el~ file. Do this
 inside a shell by executing the following command:
 
-#+begin_src bash
+#+begin_src shell
   make clean && make all
   make install INSTALL_DIR=/path/to/install/dir
 #+end_src
@@ -94,7 +94,7 @@ If it does not support native compilation use this instead:
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"     || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-overlays.el"  || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-ffi.el" || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
- emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"       || { status=$?; rm -f "shen-repl.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"       || { status=$?; rm -f "shen-repl.elc"; exit $status; }
 #+end_src
 
 
@@ -175,19 +175,17 @@ To call an Elisp function from Shen, you can either expose the Elisp
 function with the *shen-export-elisp*, specifying the name of the Elisp
 function seen in Shen and the real ELisp function, like this:
 
-#+BEGIN_EXAMPLE
-
+#+begin_src elisp
 (shen-export-elisp elisp.buffer-name buffer-name)
 (shen-export-elisp elisp.file-exists? file-exists-p t)
 (shen-export-elisp elisp.message message)
-
-#+END_EXAMPLE
+#+end_src
 
 
 You can also call an Elisp function that has not been pre-registered with
 *elisp.call*:
 
-#+BEGIN_EXAMPLE
+#+begin_src shen
 Shen, copyright (C) 2010-2015 Mark Tarver
 www.shenlanguage.org, Shen 21
 running under Elisp, implementation: aarch64-apple-darwin23.6.0
@@ -199,14 +197,14 @@ port 1.7 ported by Aditya Siram
 "GNU Emacs 30.2.50 (build 2, aarch64-apple-darwin23.6.0, NS appkit-2487.70 Version 14.8.2 (Build 23J126))
  of 2025-11-26"
 (2-)
-#+END_EXAMPLE
+#+end_src
 
 
 You can also call a Shen function from Elisp code.  The Shen function may be a
 built-in Shen function or a function you first define in the *shen/repl*.
 Here we define the *factorial* Shen function in the *shen/repl*:
 
-#+BEGIN_EXAMPLE
+#+begin_src shen
 Shen, copyright (C) 2010-2015 Mark Tarver
 www.shenlanguage.org, Shen 21
 running under Elisp, implementation: aarch64-apple-darwin23.6.0
@@ -218,12 +216,11 @@ port 1.7 ported by Aditya Siram
 factorial
 (2-) (factorial 6)
 720
-#+END_EXAMPLE
+#+end_src
 
 Then you can call it from Elisp with *shen-funcall*:
 
 #+begin_src elisp
-
 ELISP> (require 'shen-elisp-ffi)
 shen-elisp-ffi
 
