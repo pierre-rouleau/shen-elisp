@@ -94,7 +94,7 @@ If it does not support native compilation use this instead:
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"     || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-overlays.el"  || { status=$?; rm -f "shen-overlays.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-ffi.el" || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
-  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"       || { status=$?; rm -f "shen-repl.elc"; exit $status; }
+  emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-repl.el"      || { status=$?; rm -f "shen-repl.elc"; exit $status; }
 #+end_src
 
 
@@ -156,17 +156,17 @@ To get started here is a sample REPL session showing how to
 - load a sample file
 
 This session assumes a file called ~add.shen~ in the ~tmp~ directory containing:
-#+BEGIN_EXAMPLE
+#+begin_src shen
   (define add
     { number --> number }
     X -> (+ X 1))
-#+END_EXAMPLE
+#+end_src
 
 
 
 To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html][the website]].
 
-* FFI
+* Shen/Elisp FFI
 
 The [[https://github.com/pierre-rouleau/shen-elisp/blob/master/shen-elisp-ffi.el][shen-elisp-ffi.el]] file provides the ability to call an Elisp function from
 Shen and call Shen function from Elisp.
