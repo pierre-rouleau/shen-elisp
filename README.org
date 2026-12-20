@@ -2,7 +2,7 @@
 #+AUTHOR: Aditya Siram, Pierre Rouleau
 [[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml/badge.svg?branch=master&event=push]]
 
-* What
+* Purpose
 This is an implementation of the [[http://shenlanguage.org][Shen programming language]] in Elisp.
 This project builds on the work done by [[https://github.com/deech/shen-elisp][Aditya Siram's shen-elisp project]].
 
@@ -48,7 +48,7 @@ Use the available Makefile to byte-compile (and native-compile if your Emacs
 supports it) all files and also re-generate the ~shen-elisp.el~ file. Do this
 inside a shell by executing the following command:
 
-#+begin_src elisp
+#+begin_src bash
   make clean && make all
   make install INSTALL_DIR=/path/to/install/dir
 #+end_src
@@ -56,7 +56,7 @@ inside a shell by executing the following command:
 For example, assuming you need to install the files inside your
 ~.emacs.d/utils~ directory, use the following command:
 
-#+begin_src elisp
+#+begin_src shell
   make clean && make all
   make install INSTALL_DIR=$HOME/.emacs.d/utils
 #+end_src
@@ -65,7 +65,7 @@ You need a GNU compliant make for this. If you do not have make installed,
 you can execute the following commands manually using the following when your
 Emacs supports native compilation:
 
-#+begin_src elisp
+#+begin_src shell
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen--install.el"   || { status=$?; rm -f "shen--install.elc"; exit $status; }
@@ -85,7 +85,7 @@ Emacs supports native compilation:
 
 If it does not support native compilation use this instead:
 
-#+begin_src elisp
+#+begin_src shell
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-primitives.el" || { status=$?; rm -f "shen-primitives.elc"; exit $status; }
   emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen--install.el"   || { status=$?; rm -f "shen--install.elc"; exit $status; }
   emacs -Q --batch -L . -l shen--install.elc \
@@ -222,7 +222,7 @@ factorial
 
 Then you can call it from Elisp with *shen-funcall*:
 
-#+BEGIN_EXAMPLE
+#+begin_src elisp
 
 ELISP> (require 'shen-elisp-ffi)
 shen-elisp-ffi
@@ -238,7 +238,7 @@ ELISP> (emacs-version)
  of 2025-11-26"
 
 ELISP>
-#+END_EXAMPLE
+#+end_src
 
 * Caveats
 - Line comments and complete block comments are supported, but block comments
