@@ -214,13 +214,13 @@ port 1.7 ported by Aditya Siram
       0 -> 1
       X -> (* X (factorial (- X 1))))
 factorial
-(2-) (factorial 6)
+(1-) (factorial 6)
 720
 #+end_src
 
 Then you can call it from Elisp with *shen-funcall*:
 
-#+begin_src elisp
+#+begin_src eilm
 ELISP> (require 'shen-elisp-ffi)
 shen-elisp-ffi
 
