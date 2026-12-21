@@ -4,9 +4,7 @@
 #+OPTIONS: ^:nil ;; let an underscore be an underscore, disable sub-superscripting
 #+OPTIONS: timestamp:nil
 
-#
-# Notes to Emacs org-mode users
-#
+# NOTES TO EMACS ORG-MODE USERS
 # Two different types of org-mode lineks are used in this file:
 # - The standard ones are linking to iedntified sections and use a
 #   markup that works in Emacs (using C-c C-o to mobve point to the target)
