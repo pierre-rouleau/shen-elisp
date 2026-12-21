@@ -4,8 +4,8 @@
 #+OPTIONS: ^:nil ;; let an underscore be an underscore, disable sub-superscripting
 #+OPTIONS: timestamp:nil
 
+#
 # Notes to Emacs org-mode users
-# -----------------------------
 #
 # Two different types of org-mode lineks are used in this file:
 # - The standard ones are linking to iedntified sections and use a
@@ -283,7 +283,6 @@ up in Elisp.
 :PROPERTIES:
 :CUSTOM_ID: equality-implementation
 :END:
-
 #+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
 (defun shen/internal/= (X Y)
   (cond ((and (stringp X) (stringp Y)) (string-equal X Y))  ;;; (ref:strings-and-numbers)
