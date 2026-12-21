@@ -1,5 +1,5 @@
 #+TITLE: Shen Elisp
-#+AUTHOR: Aditya Siram
+#+AUTHOR: Aditya Siram, Pierre Rouleau
 #+PROPERTY: header-args    :comments noweb
 #+OPTIONS: ^:nil ;; let an underscore be an underscore, disable sub-superscripting
 #+OPTIONS: timestamp:nil
@@ -12,6 +12,7 @@
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 ;; -*- lexical-binding: t -*-
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 #+END_SRC
 ** Dependencies
@@ -19,6 +20,12 @@ This emacs-distributed macro library is required for cl-flet,
 which is used for lexically-bound functions:
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (require 'cl-macs)
+(require 'pp)                           ; use: `pp-buffer'
+
+(declare-function shen/arity    "ext:shen-klambda" (F))
+(declare-function shen/stoutput "ext:shen-klambda" ())
+;; Declare this optional variable special without giving it a value.
+(defvar pp-max-width)
 #+END_SRC
 ** Implementation Constants
 #+BEGIN_SRC elisp :tangle shen-primitives.el
@@ -56,7 +63,7 @@ except for a few important differences:
    (defun call-f (f a b c) (funcall f a b c))
    #+END_EXAMPLE
 
-To deal with these differences a [[Walking The AST][pass]] is taken over the KLambda ast (before
+To deal with these differences a pass is taken over the KLambda ast (before
 macroexpansion) that identifies symbols that requires quoting and function calls
 that need to be applied correctly.
 
@@ -85,15 +92,17 @@ symbol with ~shen/~:
     X))
 #+END_SRC
 
-, detect if it has already has a prefixed:
+Detect if the symbol already has a prefix:
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (defun shen/internal/symbol-prefixed-p (X)
+  "Return non-nil if symbol X already has the shen prefix."
   (and (shen/symbol-p X) (string-prefix-p shen/prefix (symbol-name X))))
 #+END_SRC
 
-, and removes the prefix it for consumption by Shen:
+Remove the prefix for consumption by Shen:
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (defun shen/internal/unprefix-symbol (X)
+  "Return the symbol X without the shen prefix."
   (if (shen/internal/symbol-prefixed-p X)
       (intern (substring (symbol-name X) (length shen/prefix)))
     X))
@@ -103,6 +112,7 @@ When setting and getting a variable, the name is prefixed to prevent the user fr
 already exists in the Emacs image. See [[Prefixing Utilities]] for more on how this works.
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (defun shen/set (X Y)
+  "Assignment operation: set Y to X, return Y."
   (set (intern (concat shen/prefix (symbol-name X)))
        (let ((prefixed))
          (or  (and (symbolp Y)
@@ -115,12 +125,16 @@ already exists in the Emacs image. See [[Prefixing Utilities]] for more on how t
               Y))))
 
 (defun shen/value (X)
+  "Return value of X."
   (condition-case ex
       (symbol-value (intern (concat shen/prefix (symbol-name X))))
-    ('error (error (format "%s has not been assigned" X)))))
+    (void-variable
+     (error "%s: %s has not been assigned"
+            (error-message-string ex)
+            X))))
 #+END_SRC
 ** KLambda Constants
-Once [[Assignments][the assigning mechanism]] is in place the spec requires some global variables:
+Once [[#assignments][the assigning mechanism]] is in place the spec requires some global variables:
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (shen/set '*home-directory* "")
 (shen/set '*stoutput* standard-output)
@@ -1799,6 +1813,7 @@ Override of some of Shen's default implementations.
 #+END_SRC
 #+BEGIN_SRC elisp :tangle shen-overlays.el
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 #+END_SRC
 ** Repl
@@ -1842,6 +1857,7 @@ When changing directories in the REPL, for convenience, also change Emacs' worki
 #+BEGIN_SRC elisp :tangle shen-repl.el :comments no
 ;; -*- lexical-binding: t -*-
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 #+END_SRC
 

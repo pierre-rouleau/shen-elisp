@@ -1,6 +1,7 @@
 ;;; shen-overlays.el --- Shen replacement functions  -*- lexical-binding: t; -*-
 ;; [[file:shen-elisp.org::*License][License:1]]
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 ;; License:1 ends here
 

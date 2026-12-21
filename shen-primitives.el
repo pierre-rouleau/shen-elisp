@@ -1,6 +1,7 @@
 ;; -*- lexical-binding: t -*-
 ;; [[file:shen-elisp.org::*License][License:1]]
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 ;; License:1 ends here
 
@@ -113,11 +114,13 @@
 
 ;; [[file:shen-elisp.org::*Prefixing Utilities][Prefixing Utilities:2]]
 (defun shen/internal/symbol-prefixed-p (X)
+  "Return non-nil if symbol X already has the shen prefix."
   (and (shen/symbol-p X) (string-prefix-p shen/prefix (symbol-name X))))
 ;; Prefixing Utilities:2 ends here
 
 ;; [[file:shen-elisp.org::*Prefixing Utilities][Prefixing Utilities:3]]
 (defun shen/internal/unprefix-symbol (X)
+  "Return the symbol X without the shen prefix."
   (if (shen/internal/symbol-prefixed-p X)
       (intern (substring (symbol-name X) (length shen/prefix)))
     X))
@@ -125,6 +128,7 @@
 
 ;; [[file:shen-elisp.org::*Assignments][Assignments:1]]
 (defun shen/set (X Y)
+  "Assignment operation: set Y to X, return Y."
   (set (intern (concat shen/prefix (symbol-name X)))
        (let ((prefixed))
          (or  (and (symbolp Y)
@@ -137,12 +141,13 @@
               Y))))
 
 (defun shen/value (X)
+  "Return value of X."
   (condition-case ex
       (symbol-value (intern (concat shen/prefix (symbol-name X))))
     (void-variable
      (error "%s: %s has not been assigned"
-            (error-message-string ex) X))))
-
+            (error-message-string ex)
+            X))))
 ;; Assignments:1 ends here
 
 ;; [[file:shen-elisp.org::*KLambda Constants][KLambda Constants:1]]
