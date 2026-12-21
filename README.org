@@ -125,7 +125,7 @@ If you use my [[https://github.com/pierre-rouleau/pel#readme][Emacs PEL]] system
 From then you should be able to use the *shen/repl* right away.
 
 ** Using Quelpa
-To install the package directly from Github using `quelpa` tool:
+To install the package directly from Github using Emacs [[https://github.com/quelpa/quelpa][quelpa]] tool:
 #+BEGIN_EXAMPLE
   (quelpa
      '(shen-elisp
