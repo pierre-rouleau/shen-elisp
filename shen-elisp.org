@@ -16,11 +16,12 @@
 #   GitHub HTML.  In Emacs it looks like (See: TARGET-NAME) but does not render as a link
 #   but the link does work with C-c C-o.
 
-* KLambda Primitives
-** License
-#+BEGIN_SRC elisp :tangle shen-primitives.el :comments no
+#+BEGIN_SRC elisp :tangle shen-primitives.el :comments no :exports none
 ;; -*- lexical-binding: t -*-
 #+END_SRC
+
+* KLambda Primitives
+** License
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
 ;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
@@ -1835,7 +1836,7 @@ to the end of the buffer.
 
 Override of some of Shen's default implementations.
 ** License
-#+BEGIN_SRC elisp :tangle shen-overlays.el :comments no
+#+BEGIN_SRC elisp :tangle shen-overlays.el :comments no :exports none
 ;; -*- lexical-binding: t -*-
 #+END_SRC
 #+BEGIN_SRC elisp :tangle shen-overlays.el
@@ -1881,7 +1882,7 @@ When changing directories in the REPL, for convenience, also change Emacs' worki
 (provide 'shen-overlays)
 #+END_SRC
 * Shen REPL
-#+BEGIN_SRC elisp :tangle shen-repl.el :comments no
+#+BEGIN_SRC elisp :tangle shen-repl.el :comments no :exports none
 ;; -*- lexical-binding: t -*-
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
 ;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
@@ -2174,7 +2175,7 @@ Bootstrapping a Shen environment involves
 In order to bootstrap the environment we specify the location of all the KLambda files
 that need to be read in and compiled. They are located in the ~KLambda~ directory of this
 package.
-#+BEGIN_SRC elisp :tangle shen--install.el :comments no
+#+BEGIN_SRC elisp :tangle shen--install.el :comments no :exports none
 ;; -*- lexical-binding: t -*-
 #+END_SRC
 #+BEGIN_SRC elisp :tangle shen--install.el
