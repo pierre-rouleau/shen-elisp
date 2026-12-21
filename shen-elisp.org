@@ -1,17 +1,30 @@
 #+TITLE: Shen Elisp
-#+AUTHOR: Aditya Siram
+#+AUTHOR: Aditya Siram, Pierre Rouleau
 #+PROPERTY: header-args    :comments noweb
 #+OPTIONS: ^:nil ;; let an underscore be an underscore, disable sub-superscripting
 #+OPTIONS: timestamp:nil
 
-* KLambda Primitives
-** License
-#+BEGIN_SRC elisp :tangle shen-primitives.el :comments no
+# NOTES TO EMACS ORG-MODE USERS
+# Two different types of org-mode lineks are used in this file:
+# - The standard ones are linking to iedntified sections and use a
+#   markup that works in Emacs (using C-c C-o to mobve point to the target)
+#   and in the GitHub generated HTML.  These use a CUSTOM_ID property that
+#   corresponds to the HTML target name that follows the #.
+# - Links that target a line of implementation code.  These targets are identified
+#   by a code comment with (ref:TARGET-NAME) where TARGET-NAME is used inside the
+#   link placed inside org markup placed inside an org comment that won't render in the
+#   GitHub HTML.  In Emacs it looks like (See: TARGET-NAME) but does not render as a link
+#   but the link does work with C-c C-o.
+
+#+BEGIN_SRC elisp :tangle shen-primitives.el :comments no :exports none
 ;; -*- lexical-binding: t -*-
 #+END_SRC
+
+* KLambda Primitives
+** License
 #+BEGIN_SRC elisp :tangle shen-primitives.el
-;; -*- lexical-binding: t -*-
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 #+END_SRC
 ** Dependencies
@@ -19,6 +32,12 @@ This emacs-distributed macro library is required for cl-flet,
 which is used for lexically-bound functions:
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (require 'cl-macs)
+(require 'pp)                           ; use: `pp-buffer'
+
+(declare-function shen/arity    "ext:shen-klambda" (F))
+(declare-function shen/stoutput "ext:shen-klambda" ())
+;; Declare this optional variable special without giving it a value.
+(defvar pp-max-width)
 #+END_SRC
 ** Implementation Constants
 #+BEGIN_SRC elisp :tangle shen-primitives.el
@@ -56,7 +75,7 @@ except for a few important differences:
    (defun call-f (f a b c) (funcall f a b c))
    #+END_EXAMPLE
 
-To deal with these differences a [[Walking The AST][pass]] is taken over the KLambda ast (before
+To deal with these differences a pass is taken over the KLambda ast (before
 macroexpansion) that identifies symbols that requires quoting and function calls
 that need to be applied correctly.
 
@@ -72,6 +91,9 @@ as does ~shen/symbol->string~:
   (symbol-name X))
 #+END_SRC
 *** Prefixing Utilities
+:PROPERTIES:
+:CUSTOM_ID: prefixing-utilities
+:END:
 Elisp does not have namespaces so to insulate the rest of the user's Emacs image
 the primitive functions, user-defined functions and variables are prefixed with ~shen/~.
 Raw symbols are not touched since they can't harm existing Elisp code.
@@ -85,24 +107,30 @@ symbol with ~shen/~:
     X))
 #+END_SRC
 
-, detect if it has already has a prefixed:
+Detect if the symbol already has a prefix:
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (defun shen/internal/symbol-prefixed-p (X)
+  "Return non-nil if symbol X already has the shen prefix."
   (and (shen/symbol-p X) (string-prefix-p shen/prefix (symbol-name X))))
 #+END_SRC
 
-, and removes the prefix it for consumption by Shen:
+Remove the prefix for consumption by Shen:
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (defun shen/internal/unprefix-symbol (X)
+  "Return the symbol X without the shen prefix."
   (if (shen/internal/symbol-prefixed-p X)
       (intern (substring (symbol-name X) (length shen/prefix)))
     X))
 #+END_SRC
 ** Assignments
+:PROPERTIES:
+:CUSTOM_ID: assignments
+:END:
 When setting and getting a variable, the name is prefixed to prevent the user from stomping over one that
-already exists in the Emacs image. See [[Prefixing Utilities]] for more on how this works.
+already exists in the Emacs image. See [[#prefixing-utilities][Prefixing Utilities]] for more on how this works.
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (defun shen/set (X Y)
+  "Assignment operation: set Y to X, return Y."
   (set (intern (concat shen/prefix (symbol-name X)))
        (let ((prefixed))
          (or  (and (symbolp Y)
@@ -115,12 +143,16 @@ already exists in the Emacs image. See [[Prefixing Utilities]] for more on how t
               Y))))
 
 (defun shen/value (X)
+  "Return value of X."
   (condition-case ex
       (symbol-value (intern (concat shen/prefix (symbol-name X))))
-    ('error (error (format "%s has not been assigned" X)))))
+    (void-variable
+     (error "%s: %s has not been assigned"
+            (error-message-string ex)
+            X))))
 #+END_SRC
 ** KLambda Constants
-Once [[Assignments][the assigning mechanism]] is in place the spec requires some global variables:
+Once [[#assignments][the assigning mechanism]] is in place the spec requires some global variables:
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (shen/set '*home-directory* "")
 (shen/set '*stoutput* standard-output)
@@ -213,11 +245,12 @@ before the body is spliced in.
 #+END_SRC
 
 ** Equality
-Using [[Vectors][hash-tables for tuples and vectors]] complicates equality. It also slows
+Using [[vectors][hash-tables for tuples and vectors]] complicates equality. It also slows
 down equality tests across the board but using hash-tables still results in
 a substantial net-gain.
 
-In the case of [[(strings-and-numbers)][strings and numbers]] using built-in functions suffices but for
+# (See: [[(strings-and-numbers)][source]])
+In the case of [[#equality-implementation][strings and numbers]] using built-in functions suffices but for
 compound structures which might contain hash-tables simply using ~(equal ...)~
 will not work because two hash-tables containing the same keys and values are not
 ~equal~.
@@ -225,7 +258,8 @@ will not work because two hash-tables containing the same keys and values are no
 While ~(equal ...)~ isn't sufficient, it does have the nice property of being
 right when it returns true. Two structures which are ~(equal ...)~ are equal but
 ~(equal ...)~ returning nil does not mean they are unequal. So we first try the
-[[(obvious-equality-test)][obvious equality test]] and only perform the expensive tests when that fails.
+obvious equality test ~(equal X Y)~ and only perform the expensive tests when that fails.
+# (See: [[(obvious-equality-test)][obvious equality test]])
 
 If both arguments are cons lists and the equality check has failed it might be
 that they contain hash tables so we need to check for that. First ensure they
@@ -242,7 +276,12 @@ ensured that the elements are not lists.
 One might wonder why we're using ~(string= ...)~ to [[(compare hash tables)]]. The
 unsatisfying answer is that it was about 30% faster than whatever I could cook
 up in Elisp.
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+
+*** Equality implementation
+:PROPERTIES:
+:CUSTOM_ID: equality-implementation
+:END:
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/internal/= (X Y)
   (cond ((and (stringp X) (stringp Y)) (string-equal X Y))  ;;; (ref:strings-and-numbers)
         ((and (numberp X) (numberp Y)) (= X Y))
@@ -377,6 +416,9 @@ required by the spec:
 (defsubst shen/error-to-string (E) (format "%s" E))
 #+END_SRC
 ** Vectors
+:PROPERTIES:
+:CUSTOM_ID: vector
+:END:
 Hash tables are used to represent Klambda vectors. This is counter-intuitive
 since Elisp does have native vectors but unfortunately they are not resizable.
 Since KLambda code tends to allocate huge vectors and resize often, switching
@@ -556,7 +598,7 @@ them. Buffers that are already open are left alone:
 
 A further bit of weirdness is that ~write-byte~ switches on a [[(write-byte-function)][function]]. This is because
 when writing out to the [[Shen REPL]] requires calling a function with the character.
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/close (Stream)
   (if (not Stream)
       (error "Stream is nil.")
@@ -868,7 +910,7 @@ While iterating over a list the following cases are encountered:
   them so there's no need to worry about them here.
 - All sublists encountered are stored for further processing. If they are at the head of the list
   and not part of ~cond~, they are also possible function calls.
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/internal/get-function-symbol-and-funcall-paths (ast)
   (let ((namespace-only)        ;; (ref:namespace-only)
         (quote-only)            ;; (ref:quote-only)
@@ -1010,7 +1052,7 @@ instead of:
 (lambda (A0) (lambda (A1) (lambda (A2) (apply f (list A0 A1 A2)))))
 #+END_EXAMPLE
 
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/internal/apply-function (f args locally-scoped)
   (cond
    (locally-scoped       ;;(ref:higher-order function)
@@ -1192,7 +1234,7 @@ of [[(if-stop-recording)][if's]] just stop recording and move on, with [[(let-or
 but also capture the assignments or arguments. In the case of [[(cond-stop-recording)][cond's]] skip twice
 to move into the list containing the predicate action pair. If it is a [[(do-stop-recording)][do]] just
 skip it.
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/start-of-function-chain (tail-call-path ast)
   (let* ((from-the-top (reverse tail-call-path))
          (current-from-top-path)
@@ -1759,7 +1801,7 @@ from above are read into a hash table and will be spliced in [[Evaluating Bootst
 *** Evaluating Bootstrapped KLambda
 When bootstrapping from the seed KLambda files we first need to [[Generate From Seed KLambda Files][patch]] the
 incoming code with overrides before parsing the AST:
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/patch-klambda (ast)
   (if (eq (car ast) 'defun)
       (let ((override (gethash (nth 1 ast) shen/*overrides*)))
@@ -1794,11 +1836,12 @@ to the end of the buffer.
 
 Override of some of Shen's default implementations.
 ** License
-#+BEGIN_SRC elisp :tangle shen-overlays :comments no
+#+BEGIN_SRC elisp :tangle shen-overlays.el :comments no :exports none
 ;; -*- lexical-binding: t -*-
 #+END_SRC
 #+BEGIN_SRC elisp :tangle shen-overlays.el
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 #+END_SRC
 ** Repl
@@ -1839,9 +1882,10 @@ When changing directories in the REPL, for convenience, also change Emacs' worki
 (provide 'shen-overlays)
 #+END_SRC
 * Shen REPL
-#+BEGIN_SRC elisp :tangle shen-repl.el :comments no
+#+BEGIN_SRC elisp :tangle shen-repl.el :comments no :exports none
 ;; -*- lexical-binding: t -*-
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 #+END_SRC
 
@@ -2131,10 +2175,10 @@ Bootstrapping a Shen environment involves
 In order to bootstrap the environment we specify the location of all the KLambda files
 that need to be read in and compiled. They are located in the ~KLambda~ directory of this
 package.
-#+BEGIN_SRC elisp :tangle shell--install.el :comments no
+#+BEGIN_SRC elisp :tangle shen--install.el :comments no :exports none
 ;; -*- lexical-binding: t -*-
 #+END_SRC
-#+BEGIN_SRC elisp :tangle shell--install.el
+#+BEGIN_SRC elisp :tangle shen--install.el
 (require 'shen-primitives)
 (setq *klambda-directory-name* "KLambda")
 (setq *klambda-directory* (file-name-as-directory (concat (file-name-directory load-file-name) *klambda-directory-name*)))
@@ -2152,7 +2196,7 @@ In KLambda semicolons, colons, commas, ticks and backquotes are valid symbols. S
 different meanings in Elisp they will be rejected by the reader by default so we
 need to insert them as regular symbols into a temporary ~syntax-table~ and then
 parse out the s-expressions.
-#+BEGIN_SRC elisp :tangle shell--install.el
+#+BEGIN_SRC elisp :tangle shen--install.el
 (setq shen/*klambda-syntax-table*
       (let ((table (make-syntax-table lisp-mode-syntax-table)))
         (modify-syntax-entry 59 "_" table) ;; semi-colon
@@ -2189,7 +2233,7 @@ leading underscore.
 
 The mappings are stored in an alist and forward and reverse lookup functions are
 provided
-#+BEGIN_SRC elisp :tangle shell--install.el
+#+BEGIN_SRC elisp :tangle shen--install.el
 (setq shen/*illegal-character->spelling*
       '((59 "_sneomlioccoilmoens")  ;; semicolon
         (?, "_caommmmoac")
@@ -2203,7 +2247,7 @@ provided
 
 
 With the mapping in place the klambda s-expressions can be sanitized for the Elisp reader:
-#+BEGIN_SRC elisp :tangle shell--install.el
+#+BEGIN_SRC elisp :tangle shen--install.el
 (defun shen/remove-reserved-elisp-characters (klambda-sexp-string)
   (let ((InString nil)
         (illegal-characters
@@ -2241,7 +2285,7 @@ With the mapping in place the klambda s-expressions can be sanitized for the Eli
 
 Once the reader has accepted the s-expression, the symbols need to be switched back to their
 original spellings:
-#+BEGIN_SRC elisp :tangle shell--install.el
+#+BEGIN_SRC elisp :tangle shen--install.el
 (defun shen/put-reserved-elisp-chars-back (sexp)
   (let ((symbols (shen/find-symbols sexp)))
     (shen/internal/modify-ast sexp
@@ -2252,7 +2296,7 @@ original spellings:
 
 To do so we need a function that iterates over a symbols and replaces the sanitized
 spelling with the original character:
-#+BEGIN_SRC elisp :tangle shell--install.el
+#+BEGIN_SRC elisp :tangle shen--install.el
 (defun shen/change-back (symbol)
   (let* ((original-length (length (symbol-name symbol)))
          (string-left (symbol-name symbol))
@@ -2281,7 +2325,7 @@ spelling with the original character:
 #+END_SRC
 
 And a function that collects paths to all symbols in an s-expression:
-#+BEGIN_SRC elisp :tangle shell--install.el
+#+BEGIN_SRC elisp :tangle shen--install.el
 (defun shen/find-symbols (sexp)
   (let ((symbols)
         (current-path)
@@ -2318,7 +2362,7 @@ And a function that collects paths to all symbols in an s-expression:
 Now we can finally collect, and parse all the s-expressions in the
 KLambda files and then pass the result to ~shen/eval-kl~ to transform
 KLambda code into Elisp.
-#+BEGIN_SRC elisp :tangle shell--install.el
+#+BEGIN_SRC elisp :tangle shen--install.el
 (setq *temp-shen-buffer*
       (find-file-noselect
        (concat (file-name-as-directory default-directory)
@@ -2375,7 +2419,7 @@ KLambda code into Elisp.
     (shen/kl-to-buffer ast *temp-shen-buffer*)))
 #+END_SRC
 * The Runner
-#+BEGIN_SRC elisp :tangle shell--install.el
+#+BEGIN_SRC elisp :tangle shen--install.el
 (defun compile-and-load (F)
   (byte-compile-file
    (concat (file-name-as-directory default-directory)

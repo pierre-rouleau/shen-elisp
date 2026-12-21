@@ -1,6 +1,7 @@
 ;;; shen-repl.el --- Shen REPL -*- lexical-binding: t; -*-
 
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
 
 ;; [[file:shen-elisp.org::*Shen REPL][Shen REPL:2]]
@@ -439,7 +440,7 @@ This is a continuation check, not a full Shen syntax check."
   "Shen REPL implemented in Emacs Lisp.
 
 - Stop long running evaluation with \\[keyboard-quit].
-- Stop the REPL by typing \\=C-c \\=C-d
+- Stop the REPL by typing \\=C-d
 
 Some REPL features which you might expect may not be available.  Please
 report any you may find.  Currently the non-supported feature is that
