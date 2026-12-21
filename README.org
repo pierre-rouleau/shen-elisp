@@ -40,7 +40,7 @@ Create a Git clone of the shen-elisp repository in your system with:
 
 *With access to GNU Make:*
 
-   Use the GNU Make [[Makefile][Makefile]] to rebuild everything, byte-compile and
+   Use the GNU Make [[./Makefile][Makefile]] to rebuild everything, byte-compile and
    native-compile (on Emacs that support it) all files and also re-generate the
    ~shen-elisp.el~ file.
 
@@ -173,7 +173,7 @@ the Shen repl by typing the following at the Shen prompt:
   (elisp.call "pwd" [])
 #+end_src
 
-Then you can load the [[examples/add.shen][examples/add.shen]] file using Shen load command by
+Then you can load the [[./examples/add.shen][examples/add.shen]] file using Shen load command by
 specifying the relative or absolute path of the file at Shen prompt:
 
 #+begin_src shen
@@ -211,8 +211,11 @@ This was done with the current directory set at the root of this repository:
 To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html][the website]].
 
 * Shen/Elisp FFI
+:PROPERTIES:
+:CUSTOM_ID: shenelisp-ffi
+:END:
 
-The [[shen-elisp-ffi.el][shen-elisp-ffi.el]] file provides the ability to call an Elisp function from
+The [[./shen-elisp-ffi.el][shen-elisp-ffi.el]] file provides the ability to call an Elisp function from
 Shen and call Shen function from Elisp.
 
 To call an Elisp function from Shen, you can either expose the Elisp
