@@ -22,7 +22,6 @@
 ;; -*- lexical-binding: t -*-
 #+END_SRC
 #+BEGIN_SRC elisp :tangle shen-primitives.el
-;; -*- lexical-binding: t -*-
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
 ;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
 ;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
@@ -1836,7 +1835,7 @@ to the end of the buffer.
 
 Override of some of Shen's default implementations.
 ** License
-#+BEGIN_SRC elisp :tangle shen-overlays :comments no
+#+BEGIN_SRC elisp :tangle shen-overlays.el :comments no
 ;; -*- lexical-binding: t -*-
 #+END_SRC
 #+BEGIN_SRC elisp :tangle shen-overlays.el
