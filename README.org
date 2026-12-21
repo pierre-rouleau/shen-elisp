@@ -119,12 +119,10 @@ Create a Git clone of the shen-elisp repository in your system with:
 If you use my [[https://github.com/pierre-rouleau/pel#readme][Emacs PEL]] system, do this:
 
 - Start Emacs
-- Customize *pel-use-shen* and *pel-use-shen-elisp* and set both of then to *t* and save.
-- Exit and restart Emacs.
+- Customize *pel-use-shen* and *pel-use-shen-elisp* and set both of then to *t*, then save your customization.
+- Exit and restart Emacs;  PEL will automatically install the files inside the utils directory.
 
-PEL will automatically install the files inside the utils directory.
-
-From then you should be able to use the *shen/repl*
+From then you should be able to use the *shen/repl* right away.
 
 ** Using Quelpa
 To install the package directly from Github using `quelpa` tool:
