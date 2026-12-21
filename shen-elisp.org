@@ -281,7 +281,7 @@ up in Elisp.
 :PROPERTIES:
 :CUSTOM_ID: equality-implementation
 :END:
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/internal/= (X Y)
   (cond ((and (stringp X) (stringp Y)) (string-equal X Y))  ;;; (ref:strings-and-numbers)
         ((and (numberp X) (numberp Y)) (= X Y))
@@ -598,7 +598,7 @@ them. Buffers that are already open are left alone:
 
 A further bit of weirdness is that ~write-byte~ switches on a [[(write-byte-function)][function]]. This is because
 when writing out to the [[Shen REPL]] requires calling a function with the character.
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/close (Stream)
   (if (not Stream)
       (error "Stream is nil.")
@@ -910,7 +910,7 @@ While iterating over a list the following cases are encountered:
   them so there's no need to worry about them here.
 - All sublists encountered are stored for further processing. If they are at the head of the list
   and not part of ~cond~, they are also possible function calls.
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/internal/get-function-symbol-and-funcall-paths (ast)
   (let ((namespace-only)        ;; (ref:namespace-only)
         (quote-only)            ;; (ref:quote-only)
@@ -1052,7 +1052,7 @@ instead of:
 (lambda (A0) (lambda (A1) (lambda (A2) (apply f (list A0 A1 A2)))))
 #+END_EXAMPLE
 
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/internal/apply-function (f args locally-scoped)
   (cond
    (locally-scoped       ;;(ref:higher-order function)
@@ -1234,7 +1234,7 @@ of [[(if-stop-recording)][if's]] just stop recording and move on, with [[(let-or
 but also capture the assignments or arguments. In the case of [[(cond-stop-recording)][cond's]] skip twice
 to move into the list containing the predicate action pair. If it is a [[(do-stop-recording)][do]] just
 skip it.
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/start-of-function-chain (tail-call-path ast)
   (let* ((from-the-top (reverse tail-call-path))
          (current-from-top-path)
@@ -1801,7 +1801,7 @@ from above are read into a hash table and will be spliced in [[Evaluating Bootst
 *** Evaluating Bootstrapped KLambda
 When bootstrapping from the seed KLambda files we first need to [[Generate From Seed KLambda Files][patch]] the
 incoming code with overrides before parsing the AST:
-#+BEGIN_SRC elisp "(ref:%s)" :tangle shen-primitives.el
+#+BEGIN_SRC elisp -l "(ref:%s)" :tangle shen-primitives.el
 (defun shen/patch-klambda (ast)
   (if (eq (car ast) 'defun)
       (let ((override (gethash (nth 1 ast) shen/*overrides*)))
