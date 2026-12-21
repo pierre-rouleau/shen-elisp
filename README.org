@@ -126,7 +126,7 @@ PEL will automatically install the files inside the utils directory.
 
 From then you should be able to use the *shen/repl*
 
-** Quelpa
+** Using Quelpa
 To install the package directly from Github using `quelpa` tool:
 #+BEGIN_EXAMPLE
   (quelpa
