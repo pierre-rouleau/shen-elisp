@@ -116,7 +116,7 @@ Create a Git clone of the shen-elisp repository in your system with:
 
 ** With Emacs PEL
 
-If you use my Emacs PEL system, do this:
+If you use my [[https://github.com/pierre-rouleau/pel#readme][Emacs PEL]] system, do this:
 
 - Start Emacs
 - Customize *pel-use-shen* and *pel-use-shen-elisp* and set both of then to *t* and save.
@@ -141,7 +141,7 @@ Since this is alpha software the ~:upgrade 't~ at the end always pulls the lates
 
 ** With Spacemacs
 
-If you are a [[https://github.com/syl20bnr/spacemacs][Spacemacs]] user you can do the following:
+If you use [[https://github.com/syl20bnr/spacemacs][Spacemacs]], you can do the following:
 
 1. Add the following to the ~dotspacemacs-additional-packages~ variable:
 
