@@ -233,7 +233,7 @@ before the body is spliced in.
 #+END_SRC
 
 ** Equality
-Using [[Vectors][hash-tables for tuples and vectors]] complicates equality. It also slows
+Using [[vectors][hash-tables for tuples and vectors]] complicates equality. It also slows
 down equality tests across the board but using hash-tables still results in
 a substantial net-gain.
 
@@ -397,6 +397,9 @@ required by the spec:
 (defsubst shen/error-to-string (E) (format "%s" E))
 #+END_SRC
 ** Vectors
+:PROPERTIES:
+:CUSTOM_ID: vector
+:END:
 Hash tables are used to represent Klambda vectors. This is counter-intuitive
 since Elisp does have native vectors but unfortunately they are not resizable.
 Since KLambda code tends to allocate huge vectors and resize often, switching
