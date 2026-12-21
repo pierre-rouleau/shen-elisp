@@ -4,6 +4,20 @@
 #+OPTIONS: ^:nil ;; let an underscore be an underscore, disable sub-superscripting
 #+OPTIONS: timestamp:nil
 
+# Notes to Emacs org-mode users
+# -----------------------------
+#
+# Two different types of org-mode lineks are used in this file:
+# - The standard ones are linking to iedntified sections and use a
+#   markup that works in Emacs (using C-c C-o to mobve point to the target)
+#   and in the GitHub generated HTML.  These use a CUSTOM_ID property that
+#   corresponds to the HTML target name that follows the #.
+# - Links that target a line of implementation code.  These targets are identified
+#   by a code comment with (ref:TARGET-NAME) where TARGET-NAME is used inside the
+#   link placed inside org markup placed inside an org comment that won't render in the
+#   GitHub HTML.  In Emacs it looks like (See: TARGET-NAME) but does not render as a link
+#   but the link does work with C-c C-o.
+
 * KLambda Primitives
 ** License
 #+BEGIN_SRC elisp :tangle shen-primitives.el :comments no
@@ -237,9 +251,8 @@ Using [[vectors][hash-tables for tuples and vectors]] complicates equality. It a
 down equality tests across the board but using hash-tables still results in
 a substantial net-gain.
 
-In the case of [[#equality-implementation][strings and numbers]]
 # (See: [[(strings-and-numbers)][source]])
-using built-in functions suffices but for
+In the case of [[#equality-implementation][strings and numbers]] using built-in functions suffices but for
 compound structures which might contain hash-tables simply using ~(equal ...)~
 will not work because two hash-tables containing the same keys and values are not
 ~equal~.
@@ -247,7 +260,8 @@ will not work because two hash-tables containing the same keys and values are no
 While ~(equal ...)~ isn't sufficient, it does have the nice property of being
 right when it returns true. Two structures which are ~(equal ...)~ are equal but
 ~(equal ...)~ returning nil does not mean they are unequal. So we first try the
-[[(obvious-equality-test)][obvious equality test]] and only perform the expensive tests when that fails.
+obvious equality test ~(equal X Y)~ and only perform the expensive tests when that fails.
+# (See: [[(obvious-equality-test)][obvious equality test]])
 
 If both arguments are cons lists and the equality check has failed it might be
 that they contain hash tables so we need to check for that. First ensure they
