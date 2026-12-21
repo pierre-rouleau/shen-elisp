@@ -237,7 +237,8 @@ Using [[vectors][hash-tables for tuples and vectors]] complicates equality. It a
 down equality tests across the board but using hash-tables still results in
 a substantial net-gain.
 
-In the case of [[#equality-implementation][strings and numbers]] (Org exact line: [[(strings-and-numbers)][source]])
+In the case of [[#equality-implementation][strings and numbers]]
+# (See: [[(strings-and-numbers)][source]])
 using built-in functions suffices but for
 compound structures which might contain hash-tables simply using ~(equal ...)~
 will not work because two hash-tables containing the same keys and values are not
