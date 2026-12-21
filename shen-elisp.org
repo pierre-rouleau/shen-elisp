@@ -79,6 +79,9 @@ as does ~shen/symbol->string~:
   (symbol-name X))
 #+END_SRC
 *** Prefixing Utilities
+:PROPERTIES:
+:CUSTOM_ID: prefixing-utilities
+:END:
 Elisp does not have namespaces so to insulate the rest of the user's Emacs image
 the primitive functions, user-defined functions and variables are prefixed with ~shen/~.
 Raw symbols are not touched since they can't harm existing Elisp code.
@@ -108,6 +111,9 @@ Remove the prefix for consumption by Shen:
     X))
 #+END_SRC
 ** Assignments
+:PROPERTIES:
+:CUSTOM_ID: assignments
+:END:
 When setting and getting a variable, the name is prefixed to prevent the user from stomping over one that
 already exists in the Emacs image. See [[#prefixing-utilities][Prefixing Utilities]] for more on how this works.
 #+BEGIN_SRC elisp :tangle shen-primitives.el
