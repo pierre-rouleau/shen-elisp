@@ -109,7 +109,7 @@ Remove the prefix for consumption by Shen:
 #+END_SRC
 ** Assignments
 When setting and getting a variable, the name is prefixed to prevent the user from stomping over one that
-already exists in the Emacs image. See [[Prefixing Utilities]] for more on how this works.
+already exists in the Emacs image. See [[#prefixing-utilities][Prefixing Utilities]] for more on how this works.
 #+BEGIN_SRC elisp :tangle shen-primitives.el
 (defun shen/set (X Y)
   "Assignment operation: set Y to X, return Y."
