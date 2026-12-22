@@ -138,7 +138,7 @@ To install the package directly from Github using Emacs [[https://github.com/que
      '(shen-elisp
         :repo "pierre-rouleau/shen-elisp"
         :fetcher github
-        :files ("shen-elisp-*.el" "LICENSE.md" "LICENSE-KLambda.md"))
+        :files ("shen-*.el" "LICENSE.md" "LICENSE-KLambda.md"))
      :upgrade 't)
 #+END_EXAMPLE
 

@@ -192,14 +192,20 @@
       (insert "\
 ;;; shen-elisp.el --- An implementation of the Shen programming language  -*- lexical-binding: t -*-
 
-;; Copyright (C) 2015-2026  Aditya Siram
+;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau.
 
-;; Author: Aditya Siram <aditya.siram@gmail.com>
-;; Homepage: https://github.com/deech/shen-elisp
-;; License: BSD 3-Clause License
-;;   http://opensource.org/licenses/BSD-3-Clause
+;; Author: Aditya Siram
+;; Maintainer: Pierre Rouleau <prouleau001@gmail.com>
+;; URL: https://github.com/pierre-rouleau/shen-elisp
+;; Created   : 2015
+;; Version: 0.2.1
+;; Package-Version: 20261222.1526
+;; Keywords: languages, shen, elisp
+;; Package-Requires: ((emacs \"25.1\"))
+;; SPDX-License-Identifier: BSD-3-Clause
 ")
-      (insert ";; KLambda license notice:\n")
+      (insert "\n\n;; KLambda license notice:\n")
       (insert
        (with-temp-buffer
          (insert-file-contents
@@ -210,8 +216,6 @@
            (forward-line 1))
          (buffer-string)))
       (insert "\n\
-;; Keywords: shen elisp
-;; Package-Requires: ((emacs \"25.1\"))
 ;;; Commentary:
 
 ;; This is an implementation of the Shen programming language in

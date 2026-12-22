@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-22 16:42:53 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-22 17:09:30 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -110,7 +110,7 @@ compile: $(ELC_FILES)  ## Byte-compile (and native-compile) all .el files in dep
 # Explicit dependency chain so make compiles prerequisites before dependents
 $(INSTALL_ELC): shen-elisp-primitives.elc
 
-shen-elisp.el: shen-elisp-primitives.elc $(INSTALL_ELC) $(KL_FILES)
+shen-elisp.el: shen-elisp-primitives.elc $(INSTALL_ELC) $(KL_FILES) LICENSE-KLambda.md
 	$(BATCH) \
 		-l $(INSTALL_ELC) \
 		--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
