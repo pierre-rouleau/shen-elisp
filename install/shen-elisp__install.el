@@ -198,9 +198,20 @@
 ;; Homepage: https://github.com/deech/shen-elisp
 ;; License: BSD 3-Clause License
 ;;   http://opensource.org/licenses/BSD-3-Clause
-
+")
+      (insert ";; KLambda license notice:\n")
+      (insert
+       (with-temp-buffer
+         (insert-file-contents
+          (expand-file-name "../LICENSE-KLambda.md" *klambda-directory*))
+         (goto-char (point-min))
+         (while (not (eobp))
+           (insert ";; ")
+           (forward-line 1))
+         (buffer-string)))
+      (insert "\n\
 ;; Keywords: shen elisp
-;; Package-Requires: ((emacs \"24.4\"))
+;; Package-Requires: ((emacs \"25.1\"))
 ;;; Commentary:
 
 ;; This is an implementation of the Shen programming language in

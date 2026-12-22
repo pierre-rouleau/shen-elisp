@@ -109,12 +109,13 @@ Create a Git clone of the shen-elisp repository in your system with:
    Then copy the following files inside a directory that is inside your Emacs
    load-path:
 
-   - ~shen-elisp-primitives.el?~
-   - ~shen-elisp.el?~
-   - ~shen-elisp-overlays.el?~
-   - ~shen-elisp-ffi.el?~
-   - ~shen-elisp-repl.el?~
+    - ~shen-elisp-primitives.el?~
+    - ~shen-elisp.el?~
+    - ~shen-elisp-overlays.el?~
+    - ~shen-elisp-ffi.el?~
+    - ~shen-elisp-repl.el?~
 
+    Copy ~LICENSE.md~ and ~LICENSE-KLambda.md~ with the installed files.
 ** With Emacs PEL
 
 If you use my [[https://github.com/pierre-rouleau/pel#readme][Emacs PEL]] system, do this:
@@ -154,7 +155,7 @@ If you use [[https://github.com/syl20bnr/spacemacs][Spacemacs]], you can do the 
                                         (shen-elisp
                                          :location (recipe :repo "pierre-rouleau/shen-elisp"
                                                            :fetcher github
-                                                           :files ("shen*.el"))
+                                                           :files ("shen*.el" "LICENSE.md" "LICENSE-KLambda.md"))
                                          :upgrade 't)
                                         )
    #+END_SRC

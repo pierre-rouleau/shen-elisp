@@ -1879,7 +1879,7 @@ When changing directories in the REPL, for convenience, also change Emacs' worki
 #+END_SRC
 ** Provide it
 #+BEGIN_SRC elisp :tangle shen-elisp-overlays.el
-(provide 'shen-overlasys)
+(provide 'shen-elisp-overlays)
 #+END_SRC
 * Shen REPL
 #+BEGIN_SRC elisp :tangle shen-elisp-repl.el :comments no :exports none
@@ -2163,7 +2163,7 @@ It periodically writes to the REPL.
 #+END_SRC
 ** Provide it
 #+BEGIN_SRC elisp :tangle shen-elisp-repl.el
-(provide 'shen-repl)
+(provide 'shen-elisp-repl)
 #+END_SRC
 * Bootstrap
 Bootstrapping a Shen environment involves
@@ -2175,10 +2175,10 @@ Bootstrapping a Shen environment involves
 In order to bootstrap the environment we specify the location of all the KLambda files
 that need to be read in and compiled. They are located in the ~KLambda~ directory of this
 package.
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el :comments no :exports none
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el :comments no :exports none
 ;; -*- lexical-binding: t -*-
 #+END_SRC
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
 (require 'shen-elisp-primitives)
 (setq *klambda-directory-name* "KLambda")
 (setq *klambda-directory* (file-name-as-directory (concat (file-name-directory load-file-name) *klambda-directory-name*)))
@@ -2196,7 +2196,7 @@ In KLambda semicolons, colons, commas, ticks and backquotes are valid symbols. S
 different meanings in Elisp they will be rejected by the reader by default so we
 need to insert them as regular symbols into a temporary ~syntax-table~ and then
 parse out the s-expressions.
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
 (setq shen/*klambda-syntax-table*
       (let ((table (make-syntax-table lisp-mode-syntax-table)))
         (modify-syntax-entry 59 "_" table) ;; semi-colon
@@ -2233,7 +2233,7 @@ leading underscore.
 
 The mappings are stored in an alist and forward and reverse lookup functions are
 provided
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
 (setq shen/*illegal-character->spelling*
       '((59 "_sneomlioccoilmoens")  ;; semicolon
         (?, "_caommmmoac")
@@ -2247,7 +2247,7 @@ provided
 
 
 With the mapping in place the klambda s-expressions can be sanitized for the Elisp reader:
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
 (defun shen/remove-reserved-elisp-characters (klambda-sexp-string)
   (let ((InString nil)
         (illegal-characters
@@ -2285,7 +2285,7 @@ With the mapping in place the klambda s-expressions can be sanitized for the Eli
 
 Once the reader has accepted the s-expression, the symbols need to be switched back to their
 original spellings:
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
 (defun shen/put-reserved-elisp-chars-back (sexp)
   (let ((symbols (shen/find-symbols sexp)))
     (shen/internal/modify-ast sexp
@@ -2296,7 +2296,7 @@ original spellings:
 
 To do so we need a function that iterates over a symbols and replaces the sanitized
 spelling with the original character:
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
 (defun shen/change-back (symbol)
   (let* ((original-length (length (symbol-name symbol)))
          (string-left (symbol-name symbol))
@@ -2325,7 +2325,7 @@ spelling with the original character:
 #+END_SRC
 
 And a function that collects paths to all symbols in an s-expression:
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
 (defun shen/find-symbols (sexp)
   (let ((symbols)
         (current-path)
@@ -2362,7 +2362,7 @@ And a function that collects paths to all symbols in an s-expression:
 Now we can finally collect, and parse all the s-expressions in the
 KLambda files and then pass the result to ~shen/eval-kl~ to transform
 KLambda code into Elisp.
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
 (setq *temp-shen-buffer*
       (find-file-noselect
        (concat (file-name-as-directory default-directory)
@@ -2419,7 +2419,7 @@ KLambda code into Elisp.
     (shen/kl-to-buffer ast *temp-shen-buffer*)))
 #+END_SRC
 * The Runner
-#+BEGIN_SRC elisp :tangle shen-elisp__install.el
+#+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
 (defun compile-and-load (F)
   (byte-compile-file
    (concat (file-name-as-directory default-directory)
@@ -2429,11 +2429,11 @@ KLambda code into Elisp.
 (defun load-only ()
   (progn
     (compile-and-load "shen-elisp-primitives.el")
-    (compile-and-load "shen-elisp__install.el")))
+    (compile-and-load "install/shen-elisp__install.el")))
 (defun runner ()
   (progn
     (compile-and-load "shen-elisp-primitives.el")
-    (compile-and-load "shen-elisp__install.el")
+    (compile-and-load "install/shen-elisp__install.el")
     (eval-klambda-files *klambda-files*)
     (compile-and-load "shen-elisp.el")
     (compile-and-load "shen-elisp-overlays.el")

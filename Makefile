@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-22 16:22:46 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-22 16:42:53 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -125,7 +125,7 @@ shen-elisp-repl.elc:       shen-elisp-primitives.elc shen-elisp.elc shen-elisp-o
 
 detangle: ## Update shen-elisp.org from edits made in the .el files
 	$(BATCH) --eval "(require 'ob-tangle)" \
-		--eval "(dolist (f '(\"shen-elisp-primitives.el\" \"shen-elisp__install.el\" \"shen-elisp-overlays.el\" \"shen-elisp-repl.el\")) \
+		--eval "(dolist (f '(\"shen-elisp-primitives.el\" \"$(INSTALL_EL)\" \"shen-elisp-overlays.el\" \"shen-elisp-repl.el\")) \
 		          (org-babel-detangle f))" \
 		--eval "(with-current-buffer (find-file-noselect \"shen-elisp.org\") (save-buffer))"
 
