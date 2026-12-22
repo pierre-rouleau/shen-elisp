@@ -1,11 +1,23 @@
 ;;; shen-elisp-repl.el --- Shen REPL implemented in Elisp -*- lexical-binding: t; -*-
 
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
-;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
-;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
+;; Copyright (c) 2026, Pierre Rouleau.
+
+;; Author: Aditya Siram
+;; Maintainer: Pierre Rouleau <prouleau001@gmail.com>
+;; URL: https://github.com/pierre-rouleau/shen-elisp
+;; Created   : 2015
+;; Version: 0.2.1
+;; Package-Version: 20261222.1526
+;; Keywords: convenience, languages
+;; Package-Requires: ((emacs "25.1"))
+;; SPDX-License-Identifier: BSD-3-Clause
+
+;; This file is part of the SHEN-ELISP package.
+;; This file is not part of GNU Emacs.
+
 
 ;; [[file:shen-elisp.org::*Shen REPL][Shen REPL:2]]
-
 ;; ---------------------------------------------------------------------------
 ;;; Code:
 
