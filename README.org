@@ -7,7 +7,7 @@ This is an implementation of the [[http://shenlanguage.org][Shen programming lan
 This project builds on the work done by [[https://github.com/deech/shen-elisp][Aditya Siram's shen-elisp project]].
 
 The end goal is to provide:
-1. an easy way to play with Shen with no other [[Installation][installation]] hassle (assuming you use Emacs),
+1. an easy way to play with Shen with Emacs; nothing else.
 2. a first-class development experience when writing Shen on Emacs,
 3. ability to call Emacs Lisp function from Shen and Shen code from Emacs Lisp.
 
