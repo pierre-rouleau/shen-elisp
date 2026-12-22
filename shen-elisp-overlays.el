@@ -10,7 +10,7 @@
 
 
 ;; [[file:shen-elisp.org::*Questions][Questions:1]]
-(require 'shen-primitives)
+(require 'shen-elisp-primitives)
 (require 'shen-elisp)
 
 
@@ -44,5 +44,5 @@
 ;; Changing Directories:1 ends here
 
 ;; [[file:shen-elisp.org::*Provide it][Provide it:1]]
-(provide 'shen-overlays)
+(provide 'shen-elisp-overlays)
 ;; Provide it:1 ends here

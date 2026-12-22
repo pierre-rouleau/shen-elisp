@@ -1,6 +1,6 @@
 ;; -*- lexical-binding: t -*-
 ;; [[file:shen-elisp.org::*Collecting KLambda files][Collecting KLambda files:1]]
-(require 'shen-primitives)
+(require 'shen-elisp-primitives)
 
 
 ;; ---------------------------------------------------------------------------
@@ -21,7 +21,7 @@
 ;; ---------------------------------------------------------------------------
 ;;; Code
 
-(declare-function shen/repl "shen-repl" ())
+(declare-function shen/repl "shen-elisp-repl" ())
 
 (defvar *klambda-directory-name* "KLambda")
 (defvar *klambda-directory* (file-name-as-directory (concat (file-name-directory load-file-name) *klambda-directory-name*)))
@@ -214,7 +214,7 @@
 
 ;;; Code:
 
-(require 'shen-primitives)
+(require 'shen-elisp-primitives)
 (setq max-lisp-eval-depth 60000)
 (when (and (< emacs-major-version 29)
            (boundp 'max-specpdl-size))
@@ -250,16 +250,16 @@
 (defun load-klambda () (eval-klambda-files *klambda-files*))
 (defun load-only ()
   (progn
-    (compile-and-load "shen-primitives.el")
-    (compile-and-load "shen--install.el")))
+    (compile-and-load "shen-elisp-primitives.el")
+    (compile-and-load "shen-elisp__install.el")))
 (defun runner ()
   (progn
-    (compile-and-load "shen-primitives.el")
-    (compile-and-load "shen--install.el")
+    (compile-and-load "shen-elisp-primitives.el")
+    (compile-and-load "shen-elisp__install.el")
     (eval-klambda-files *klambda-files*)
     (compile-and-load "shen-elisp.el")
-    (compile-and-load "shen-overlays.el")
-    (compile-and-load "shen-repl.el")
+    (compile-and-load "shen-elisp-overlays.el")
+    (compile-and-load "shen-elisp-repl.el")
     (add-to-list 'load-path default-directory)
     (shen/repl)))
 ;; The Runner:1 ends here

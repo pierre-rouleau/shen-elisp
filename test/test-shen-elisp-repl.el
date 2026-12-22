@@ -2,7 +2,7 @@
 
 ;; Created   : Friday, December 18 2026.
 ;; Author    : Pierre Rouleau <prouleau001@gmail.com>
-;; Time-stamp: <2026-12-18 15:36:30 EST, updated by Pierre Rouleau>
+;; Time-stamp: <2026-12-22 14:47:50 EST, updated by Pierre Rouleau>
 
 ;;; --------------------------------------------------------------------------
 ;;; Commentary:
@@ -20,7 +20,7 @@
 
 (require 'ert)
 (require 'cl-lib)
-(require 'shen-repl)
+(require 'shen-elisp-repl)
 
 (defvar shen/repl-input)
 
@@ -96,6 +96,6 @@
         (makunbound storage)))))
 
 ;;; --------------------------------------------------------------------------
-(provide 'test-shen-repl)
+(provide 'test-shen-elisp-repl)
 
-;;; test-shen-repl.el ends here
+;;; test-shen-elisp-repl.el ends here

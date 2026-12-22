@@ -2,7 +2,7 @@
 
 ;; Created   : Saturday, December 19 2026.
 ;; Author    : Pierre Rouleau <prouleau001@gmail.com>
-;; Time-stamp: <2026-12-19 11:02:56 EST, updated by Pierre Rouleau>
+;; Time-stamp: <2026-12-22 14:45:36 EST, updated by Pierre Rouleau>
 
 ;; This file is part of the SHEN-ELISP package.
 ;; This file is not part of GNU Emacs.
@@ -97,7 +97,7 @@
 ;;; Dependencies:
 ;;
 ;;
-(require 'shen-primitives)
+(require 'shen-elisp-primitives)
 (require 'shen-elisp)
 
 ;;; --------------------------------------------------------------------------

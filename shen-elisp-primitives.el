@@ -1470,5 +1470,5 @@
 ;; Evaluating Bootstrapped KLambda:2 ends here
 
 ;; [[file:shen-elisp.org::*Providing The Primitives][Providing The Primitives:1]]
-(provide 'shen-primitives)
+(provide 'shen-elisp-primitives)
 ;; Providing The Primitives:1 ends here

@@ -24,7 +24,7 @@
 
 ;;; Code:
 
-(require 'shen-primitives)
+(require 'shen-elisp-primitives)
 (setq max-lisp-eval-depth 60000)
 (when (and (< emacs-major-version 29)
            (boundp 'max-specpdl-size))
