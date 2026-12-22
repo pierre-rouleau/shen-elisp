@@ -1,6 +1,6 @@
 ;; -*- lexical-binding: t -*-
 ;; [[file:shen-elisp.org::*Collecting KLambda files][Collecting KLambda files:1]]
-(require 'shen-primitives)
+(require 'shen-elisp-primitives)
 
 
 ;; ---------------------------------------------------------------------------
@@ -21,10 +21,12 @@
 ;; ---------------------------------------------------------------------------
 ;;; Code
 
-(declare-function shen/repl "shen-repl" ())
+(declare-function shen/repl "shen-elisp-repl" ())
 
 (defvar *klambda-directory-name* "KLambda")
-(defvar *klambda-directory* (file-name-as-directory (concat (file-name-directory load-file-name) *klambda-directory-name*)))
+(defvar *klambda-directory* (file-name-as-directory
+                             (expand-file-name (concat "../" *klambda-directory-name*)
+                                               (file-name-directory load-file-name))))
 (defvar *klambda-files*
       (mapcar (lambda (klFile) (concat *klambda-directory* klFile))
               '("toplevel.kl" "core.kl" "sys.kl" "dict.kl" "sequent.kl"
@@ -190,15 +192,30 @@
       (insert "\
 ;;; shen-elisp.el --- An implementation of the Shen programming language  -*- lexical-binding: t -*-
 
-;; Copyright (C) 2015-2026  Aditya Siram
+;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+;; Copyright (c) 2026, Pierre Rouleau.
 
-;; Author: Aditya Siram <aditya.siram@gmail.com>
-;; Homepage: https://github.com/deech/shen-elisp
-;; License: BSD 3-Clause License
-;;   http://opensource.org/licenses/BSD-3-Clause
-
-;; Keywords: shen elisp
-;; Package-Requires: ((emacs \"24.4\"))
+;; Author: Aditya Siram
+;; Maintainer: Pierre Rouleau <prouleau001@gmail.com>
+;; URL: https://github.com/pierre-rouleau/shen-elisp
+;; Created   : 2015
+;; Version: 0.2.1
+;; Package-Version: 20261222.1526
+;; Keywords: languages, shen, elisp
+;; Package-Requires: ((emacs \"25.1\"))
+;; SPDX-License-Identifier: BSD-3-Clause
+")
+      (insert "\n\n;; KLambda license notice:\n")
+      (insert
+       (with-temp-buffer
+         (insert-file-contents
+          (expand-file-name "../LICENSE-KLambda.md" *klambda-directory*))
+         (goto-char (point-min))
+         (while (not (eobp))
+           (insert ";; ")
+           (forward-line 1))
+         (buffer-string)))
+      (insert "\n\
 ;;; Commentary:
 
 ;; This is an implementation of the Shen programming language in
@@ -214,7 +231,7 @@
 
 ;;; Code:
 
-(require 'shen-primitives)
+(require 'shen-elisp-primitives)
 (setq max-lisp-eval-depth 60000)
 (when (and (< emacs-major-version 29)
            (boundp 'max-specpdl-size))
@@ -250,16 +267,16 @@
 (defun load-klambda () (eval-klambda-files *klambda-files*))
 (defun load-only ()
   (progn
-    (compile-and-load "shen-primitives.el")
-    (compile-and-load "shen--install.el")))
+    (compile-and-load "shen-elisp-primitives.el")
+    (compile-and-load "install/shen-elisp__install.el")))
 (defun runner ()
   (progn
-    (compile-and-load "shen-primitives.el")
-    (compile-and-load "shen--install.el")
+    (compile-and-load "shen-elisp-primitives.el")
+    (compile-and-load "install/shen-elisp__install.el")
     (eval-klambda-files *klambda-files*)
     (compile-and-load "shen-elisp.el")
-    (compile-and-load "shen-overlays.el")
-    (compile-and-load "shen-repl.el")
+    (compile-and-load "shen-elisp-overlays.el")
+    (compile-and-load "shen-elisp-repl.el")
     (add-to-list 'load-path default-directory)
     (shen/repl)))
 ;; The Runner:1 ends here

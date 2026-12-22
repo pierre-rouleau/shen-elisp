@@ -46,10 +46,17 @@ jobs:
         run: |
           emacs -Q --batch -L . \
             --eval '(setq byte-compile-error-on-warn t)' \
-            -f batch-byte-compile test/test-shen-01.el
+            -f batch-byte-compile test/test-shen-elisp-01.el
 
       - name: Run ERT tests
         run: |
           emacs -Q --batch -L . \
-            -l test/test-shen-01.elc \
+            -l test/test-shen-elisp-01.elc \
+            -f ert-run-tests-batch-and-exit
+
+      - name: Run REPL ERT test
+        run: |
+          make test/test-shen-elisp-repl.elc
+          emacs -Q --batch -L . \
+            -l test/test-shen-elisp-repl.elc \
             -f ert-run-tests-batch-and-exit

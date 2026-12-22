@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-19 14:13:48 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-22 17:09:30 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -11,11 +11,11 @@
 
 # Controls the complete build of the shen-elisp files.  This project must
 # generate Emacs Lisp code from the Shen KLambda files.  This is done by the
-# logic located in the shen--install.el file.  That file uses the shen-primitives.el
-# logic.  The shen-primitives.el is therefore compiled first, then shen--install.el
-# is compiled and then used to build the file shen-elisp.el.  The
-# shen-elisp.el is then compiled and the remaining files are compiled in order
-# of their dependencies.
+# logic located in the shen-elisp__install.el file.  That file uses the
+# shen-elisp-primitives.el logic.  The shen-elisp-primitives.el is therefore
+# compiled first, then shen-elisp__install.el is compiled and then used to
+# build the file shen-elisp.el.  The shen-elisp.el is then compiled and the
+# remaining files are compiled in order of their dependencies.
 #
 # The file shen-elisp.el is a generated file.  It could be excluded from the
 # list of files committed in the project, but that would mean that every user
@@ -49,17 +49,19 @@ WITH_EMACS_NATIVE_COMP := $(shell $(EMACS) --batch --eval '(when \
                                                            (native-comp-available-p)) \
                                                         (princ "yes"))' 2>/dev/null)
 
-# Source Code files (listed by alphabetical order, not the order of their compilation)
-EL_FILES := shen--install.el \
-	    shen-elisp-ffi.el \
-	    shen-elisp.el \
-	    shen-overlays.el \
-	    shen-primitives.el \
-	    shen-repl.el
+# -- File List definition
+INSTALL_EL := install/shen-elisp__install.el
+INSTALL_ELC := $(INSTALL_EL:.el=.elc)
+
+EL_FILES := $(INSTALL_EL) \
+            shen-elisp-ffi.el \
+            shen-elisp.el \
+            shen-elisp-overlays.el \
+            shen-elisp-primitives.el \
+            shen-elisp-repl.el
 ELC_FILES := $(EL_FILES:.el=.elc)
 
-# Run-Time files: all files except shen--install.el
-RT_EL_FILES = $(filter-out shen--install.el, $(EL_FILES))
+RT_EL_FILES = $(filter-out $(INSTALL_EL), $(EL_FILES))
 RT_ELC_FILES = $(RT_EL_FILES:.el=.elc)
 
 KL_FILES = \
@@ -101,33 +103,37 @@ endif
 
 all: compile   ## Default target: byte-compile (and native-compile if supported) all .el files
 
+# -- Compile
 # Byte/native-compile the committed runtime files in strict dependency order
 compile: $(ELC_FILES)  ## Byte-compile (and native-compile) all .el files in dependency order
 
 # Explicit dependency chain so make compiles prerequisites before dependents
-shen--install.elc: shen-primitives.elc
-shen-elisp.el: shen-primitives.elc shen--install.elc $(KL_FILES)
+$(INSTALL_ELC): shen-elisp-primitives.elc
+
+shen-elisp.el: shen-elisp-primitives.elc $(INSTALL_ELC) $(KL_FILES) LICENSE-KLambda.md
 	$(BATCH) \
-		-l shen--install.elc \
+		-l $(INSTALL_ELC) \
 		--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
 		          (eval-klambda-files *klambda-files*))"
-shen-elisp-ffi.elc:  shen-primitives.elc shen-elisp.elc
-shen-elisp.elc:      shen-primitives.elc
-shen-overlays.elc:   shen-primitives.elc shen-elisp.elc
-# shen-primitives.elc:
-shen-repl.elc:       shen-primitives.elc shen-elisp.elc shen-overlays.elc shen-elisp-ffi.elc
+
+shen-elisp-ffi.elc:        shen-elisp-primitives.elc shen-elisp.elc
+shen-elisp.elc:            shen-elisp-primitives.elc
+shen-elisp-overlays.elc:   shen-elisp-primitives.elc shen-elisp.elc
+# shen-elisp-primitives.elc:
+shen-elisp-repl.elc:       shen-elisp-primitives.elc shen-elisp.elc shen-elisp-overlays.elc shen-elisp-ffi.elc
 
 
 detangle: ## Update shen-elisp.org from edits made in the .el files
 	$(BATCH) --eval "(require 'ob-tangle)" \
-		--eval "(dolist (f '(\"shen-primitives.el\" \"shen--install.el\" \"shen-overlays.el\" \"shen-repl.el\")) \
+		--eval "(dolist (f '(\"shen-elisp-primitives.el\" \"$(INSTALL_EL)\" \"shen-elisp-overlays.el\" \"shen-elisp-repl.el\")) \
 		          (org-babel-detangle f))" \
 		--eval "(with-current-buffer (find-file-noselect \"shen-elisp.org\") (save-buffer))"
 
+# -- Clean
 ifeq ($(WITH_EMACS_NATIVE_COMP), yes)
 clean-eln:
 	@$(EMACS) --batch --eval "\
-	  (let ((targets (split-string \"$(basename $(EL_FILES))\"))) \
+          (let ((targets (split-string \"$(notdir $(basename $(EL_FILES)))\"))) \
 	    (if (and targets \
 	             (boundp 'native-comp-eln-load-path) \
 	             (boundp 'comp-native-version-dir)) \
@@ -151,18 +157,19 @@ endif
 
 
 clean: clean-eln ## Remove all compiled .elc, .eln files and generated shen-elisp.el
-	rm -f $(ELC_FILES) test/test-shen-repl.elc
+	rm -f $(ELC_FILES) test/test-shen-elisp-repl.elc
 	rm -f shen-elisp.el
 
+# -- Test
+test/test-shen-elisp-repl.elc: test/test-shen-elisp-repl.el shen-elisp-repl.elc
+	$(BATCH) -l shen-elisp-repl.elc --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
 
-test/test-shen-repl.elc: test/test-shen-repl.el shen-repl.elc
-	$(BATCH) -l shen-repl.elc --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
-
-test: test/test-shen-repl.elc ## Run the ERT tests
-	$(BATCH) -l shen-primitives.el -l test/test-shen-01.el \
-		-l test/test-shen-repl.elc \
+test: test/test-shen-elisp-repl.elc ## Run the ERT tests
+	$(BATCH) -l shen-elisp-primitives.el -l test/test-shen-elisp-01.el \
+		-l test/test-shen-elisp-repl.elc \
 		-f ert-run-tests-batch-and-exit
 
+# -- Install/Uninstall
 check-install-dir:
 	@if [ -z "$(INSTALL_DIR)" ]; then \
 		printf "Error: INSTALL_DIR is not set.\n" >&2; \
@@ -180,6 +187,7 @@ uninstall: check-install-dir ## Remove installed files (usage: make uninstall IN
 		rm -f "$(INSTALL_DIR)/$$file" || exit $$?; \
 	done
 
+# -- Help
 help: ## Display this help message
 	@printf "Usage: make [TARGET] [EMACS=/path/to/emacs]\n\n"
 	@printf "Detected Emacs: %s (with%s native-comp)\n\n" "$(EMACS)" "$(if $(filter yes,$(WITH_EMACS_NATIVE_COMP)),,out)"

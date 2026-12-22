@@ -1,40 +1,18 @@
 ;;; shen-elisp-ffi.el --- Foreign Function Interface: shen <-> elisp  -*- lexical-binding: t; -*-
 
+;; Copyright (C) 2026  Pierre Rouleau
+
+;; Author: Pierre Rouleau <prouleau001@gmail.com>
+;; URL: https://github.com/pierre-rouleau/shen-elisp
 ;; Created   : Saturday, December 19 2026.
-;; Author    : Pierre Rouleau <prouleau001@gmail.com>
-;; Time-stamp: <2026-12-19 11:02:56 EST, updated by Pierre Rouleau>
+;; Version: 0.2.1
+;; Package-Version: 20261222.1526
+;; Keywords: languages, shen, elisp
+;; Package-Requires: ((emacs "25.1"))
+;; SPDX-License-Identifier: BSD-3-Clause
 
 ;; This file is part of the SHEN-ELISP package.
 ;; This file is not part of GNU Emacs.
-
-;; Copyright (C) 2026  Pierre Rouleau
-;;
-;; All rights reserved.
-;;
-;; Redistribution and use in source and binary forms, with or without
-;; modification, are permitted provided that the following conditions are met:
-;;
-;; * Redistributions of source code must retain the above copyright notice, this
-;;   list of conditions and the following disclaimer.
-;;
-;; * Redistributions in binary form must reproduce the above copyright notice,
-;;   this list of conditions and the following disclaimer in the documentation
-;;   and/or other materials provided with the distribution.
-;;
-;; * Neither the name of the copyright holder nor the names of its
-;;   contributors may be used to endorse or promote products derived from
-;;   this software without specific prior written permission.
-;;
-;; THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-;; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-;; IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-;; DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-;; FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-;; DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-;; SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-;; CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-;; OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-;; OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ;;; --------------------------------------------------------------------------
 ;;; Commentary:
@@ -97,7 +75,7 @@
 ;;; Dependencies:
 ;;
 ;;
-(require 'shen-primitives)
+(require 'shen-elisp-primitives)
 (require 'shen-elisp)
 
 ;;; --------------------------------------------------------------------------

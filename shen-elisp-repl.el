@@ -1,18 +1,30 @@
-;;; shen-repl.el --- Shen REPL -*- lexical-binding: t; -*-
+;;; shen-elisp-repl.el --- Shen REPL implemented in Elisp -*- lexical-binding: t; -*-
 
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
-;; Copyright (c) 2026, Pierre Rouleau. All Rights Reserved.
-;; BSD 3-Clause License: http://opensource.org/licenses/BSD-3-Clause
+;; Copyright (c) 2026, Pierre Rouleau.
+
+;; Author: Aditya Siram
+;; Maintainer: Pierre Rouleau <prouleau001@gmail.com>
+;; URL: https://github.com/pierre-rouleau/shen-elisp
+;; Created   : 2015
+;; Version: 0.2.1
+;; Package-Version: 20261222.1526
+;; Keywords: languages, shen, elisp
+;; Package-Requires: ((emacs "25.1"))
+;; SPDX-License-Identifier: BSD-3-Clause
+
+;; This file is part of the SHEN-ELISP package.
+;; This file is not part of GNU Emacs.
+
 
 ;; [[file:shen-elisp.org::*Shen REPL][Shen REPL:2]]
-
 ;; ---------------------------------------------------------------------------
 ;;; Code:
 
 (require 'comint)
-(require 'shen-primitives)
+(require 'shen-elisp-primitives)
 (require 'shen-elisp)
-(require 'shen-overlays)
+(require 'shen-elisp-overlays)
 (require 'shen-elisp-ffi)         ; use: `shen/ensure-environment-initialized'
 
 ;; Shen REPL:2 ends here
@@ -451,9 +463,9 @@ comments cannot span submissions."
     (unless (get-buffer *shen-repl*)
       (with-current-buffer (get-buffer-create *shen-repl*)
         (make-local-variable 'lexical-binding)
-        (load "shen-primitives")
+        (load "shen-elisp-primitives")
         (load "shen-elisp")
-        (load "shen-overlays")
+        (load "shen-elisp-overlays")
         (setq lexical-binding 't)
         (shen/ensure-environment-initialized)
         (shen/set 'shen.*history* '())
@@ -467,5 +479,5 @@ comments cannot span submissions."
 ;; Starting the REPL:1 ends here
 
 ;; [[file:shen-elisp.org::*Provide it][Provide it:1]]
-(provide 'shen-repl)
+(provide 'shen-elisp-repl)
 ;; Provide it:1 ends here
