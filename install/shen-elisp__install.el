@@ -24,7 +24,9 @@
 (declare-function shen/repl "shen-elisp-repl" ())
 
 (defvar *klambda-directory-name* "KLambda")
-(defvar *klambda-directory* (file-name-as-directory (concat (file-name-directory load-file-name) *klambda-directory-name*)))
+(defvar *klambda-directory* (file-name-as-directory
+                             (expand-file-name (concat "../" *klambda-directory-name*)
+                                               (file-name-directory load-file-name))))
 (defvar *klambda-files*
       (mapcar (lambda (klFile) (concat *klambda-directory* klFile))
               '("toplevel.kl" "core.kl" "sys.kl" "dict.kl" "sequent.kl"
@@ -251,11 +253,11 @@
 (defun load-only ()
   (progn
     (compile-and-load "shen-elisp-primitives.el")
-    (compile-and-load "shen-elisp__install.el")))
+    (compile-and-load "install/shen-elisp__install.el")))
 (defun runner ()
   (progn
     (compile-and-load "shen-elisp-primitives.el")
-    (compile-and-load "shen-elisp__install.el")
+    (compile-and-load "install/shen-elisp__install.el")
     (eval-klambda-files *klambda-files*)
     (compile-and-load "shen-elisp.el")
     (compile-and-load "shen-elisp-overlays.el")

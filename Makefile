@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-22 14:44:36 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-22 16:22:46 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -49,17 +49,19 @@ WITH_EMACS_NATIVE_COMP := $(shell $(EMACS) --batch --eval '(when \
                                                            (native-comp-available-p)) \
                                                         (princ "yes"))' 2>/dev/null)
 
-# Source Code files (listed by alphabetical order, not the order of their compilation)
-EL_FILES := shen-elisp__install.el \
-	    shen-elisp-ffi.el \
-	    shen-elisp.el \
-	    shen-elisp-overlays.el \
-	    shen-elisp-primitives.el \
-	    shen-elisp-repl.el
+# -- File List definition
+INSTALL_EL := install/shen-elisp__install.el
+INSTALL_ELC := $(INSTALL_EL:.el=.elc)
+
+EL_FILES := $(INSTALL_EL) \
+            shen-elisp-ffi.el \
+            shen-elisp.el \
+            shen-elisp-overlays.el \
+            shen-elisp-primitives.el \
+            shen-elisp-repl.el
 ELC_FILES := $(EL_FILES:.el=.elc)
 
-# Run-Time files: all files except shen-elisp__install.el
-RT_EL_FILES = $(filter-out shen-elisp__install.el, $(EL_FILES))
+RT_EL_FILES = $(filter-out $(INSTALL_EL), $(EL_FILES))
 RT_ELC_FILES = $(RT_EL_FILES:.el=.elc)
 
 KL_FILES = \
@@ -106,12 +108,14 @@ all: compile   ## Default target: byte-compile (and native-compile if supported)
 compile: $(ELC_FILES)  ## Byte-compile (and native-compile) all .el files in dependency order
 
 # Explicit dependency chain so make compiles prerequisites before dependents
-shen-elisp__install.elc: shen-elisp-primitives.elc
-shen-elisp.el: shen-elisp-primitives.elc shen-elisp__install.elc $(KL_FILES)
+$(INSTALL_ELC): shen-elisp-primitives.elc
+
+shen-elisp.el: shen-elisp-primitives.elc $(INSTALL_ELC) $(KL_FILES)
 	$(BATCH) \
-		-l shen-elisp__install.elc \
+		-l $(INSTALL_ELC) \
 		--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
 		          (eval-klambda-files *klambda-files*))"
+
 shen-elisp-ffi.elc:        shen-elisp-primitives.elc shen-elisp.elc
 shen-elisp.elc:            shen-elisp-primitives.elc
 shen-elisp-overlays.elc:   shen-elisp-primitives.elc shen-elisp.elc
@@ -129,7 +133,7 @@ detangle: ## Update shen-elisp.org from edits made in the .el files
 ifeq ($(WITH_EMACS_NATIVE_COMP), yes)
 clean-eln:
 	@$(EMACS) --batch --eval "\
-	  (let ((targets (split-string \"$(basename $(EL_FILES))\"))) \
+          (let ((targets (split-string \"$(notdir $(basename $(EL_FILES)))\"))) \
 	    (if (and targets \
 	             (boundp 'native-comp-eln-load-path) \
 	             (boundp 'comp-native-version-dir)) \
