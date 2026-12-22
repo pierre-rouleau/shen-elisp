@@ -73,19 +73,20 @@ Create a Git clone of the shen-elisp repository in your system with:
    Without GNU Make, you can execute the following commands manually:
 
    #+begin_src shell
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-primitives.el" || { status=$?; rm -f "shen-elisp-primitives.elc"; exit $status; }
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp-primitives.el" || { status=$?; rm -f "shen-elisp-primitives.elc"; exit $status; }
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp__install.el"   || { status=$?; rm -f "shen-elisp__install.elc"; exit $status; }
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp__install.el"   || { status=$?; rm -f "shen-elisp__install.elc"; exit $status; }
-     emacs -Q --batch -L . -l shen-elisp__install.elc \
-           --eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
-                     (eval-klambda-files *klambda-files*))"
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-primitives.el"       || { status=$?; rm -f "shen-elisp-primitives.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp-primitives.el"       || { status=$?; rm -f "shen-elisp-primitives.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "install/shen-elisp__install.el" || { status=$?; rm -f "install/shen-elisp__install.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "install/shen-elisp__install.el" || { status=$?; rm -f "install/shen-elisp__install.elc"; exit $status; }
+     emacs -Q --batch -L . \
+     	-l install/shen-elisp__install.elc \
+     	--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
+     	          (eval-klambda-files *klambda-files*))"
      emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"          || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
      emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp.el"          || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-overlays.el" || { status=$?; rm -f "shen-elisp-overlays.elc"; exit $status; }
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp-overlays.el" || { status=$?; rm -f "shen-elisp-overlays.elc"; exit $status; }
      emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-ffi.el"      || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
      emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp-ffi.el"      || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-overlays.el" || { status=$?; rm -f "shen-elisp-overlays.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp-overlays.el" || { status=$?; rm -f "shen-elisp-overlays.elc"; exit $status; }
      emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-repl.el"     || { status=$?; rm -f "shen-elisp-repl.elc"; exit $status; }
      emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "shen-elisp-repl.el"     || { status=$?; rm -f "shen-elisp-repl.elc"; exit $status; }
    #+end_src
@@ -93,17 +94,17 @@ Create a Git clone of the shen-elisp repository in your system with:
    If it does not support native compilation use this instead:
 
    #+begin_src shell
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-primitives.el" || { status=$?; rm -f "shen-elisp-primitives.elc"; exit $status; }
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp__install.el"   || { status=$?; rm -f "shen-elisp__install.elc"; exit $status; }
-     emacs -Q --batch -L . -l shen-elisp__install.elc \
-           --eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
-                     (eval-klambda-files *klambda-files*))"
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp.el"          || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-overlays.el" || { status=$?; rm -f "shen-elisp-overlays.elc"; exit $status; }
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-ffi.el"      || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
-     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "shen-elisp-repl.el"     || { status=$?; rm -f "shen-elisp-repl.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "shen-elisp-primitives.el"       || { status=$?; rm -f "shen-elisp-primitives.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "install/shen-elisp__install.el" || { status=$?; rm -f "install/shen-elisp__install.elc"; exit $status; }
+     emacs -Q --batch -L . \
+     	-l install/shen-elisp__install.elc \
+     	--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
+     	          (eval-klambda-files *klambda-files*))"
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "shen-elisp.el"          || { status=$?; rm -f "shen-elisp.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "shen-elisp-ffi.el"      || { status=$?; rm -f "shen-elisp-ffi.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "shen-elisp-overlays.el" || { status=$?; rm -f "shen-elisp-overlays.elc"; exit $status; }
+     emacs -Q --batch -L . --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "shen-elisp-repl.el"     || { status=$?; rm -f "shen-elisp-repl.elc"; exit $status; }
    #+end_src
-
 
    Then copy the following files inside a directory that is inside your Emacs
    load-path:
@@ -136,7 +137,7 @@ To install the package directly from Github using Emacs [[https://github.com/que
      '(shen-elisp
         :repo "pierre-rouleau/shen-elisp"
         :fetcher github
-        :files ("shen*.el"))
+        :files ("shen-elisp-*.el" "LICENSE.md" "LICENSE-KLambda.md"))
      :upgrade 't)
 #+END_EXAMPLE
 
