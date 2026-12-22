@@ -1879,7 +1879,7 @@ When changing directories in the REPL, for convenience, also change Emacs' worki
 #+END_SRC
 ** Provide it
 #+BEGIN_SRC elisp :tangle shen-elisp-overlays.el
-(provide 'shen-overlays)
+(provide 'shen-overlasys)
 #+END_SRC
 * Shen REPL
 #+BEGIN_SRC elisp :tangle shen-elisp-repl.el :comments no :exports none
@@ -1893,7 +1893,7 @@ When changing directories in the REPL, for convenience, also change Emacs' worki
 (require 'comint)
 (require 'shen-elisp-primitives)
 (require 'shen-elisp)
-(require 'shen-overlays)
+(require 'shen-elisp-overlays)
 #+END_SRC
 ** Credits
 The credits that appear at the top of each REPL session.
@@ -2151,7 +2151,7 @@ It periodically writes to the REPL.
         (make-local-variable 'lexical-binding)
         (load "shen-elisp-primitives")
         (load "shen-elisp")
-        (load "shen-overlays")
+        (load "shen-elisp-overlays")
         (setq lexical-binding 't)
         (shen/set 'shen.*history* '())
         (shen/set '*home-directory* "")
