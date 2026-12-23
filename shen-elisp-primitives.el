@@ -1579,15 +1579,13 @@ already open read-only."
             (prin1 compiled-form (current-buffer))
             (goto-char (point-min))
             (let* ((pp-max-width nil)
-                   (orig-lisp-open (char-syntax ?\{))
-                   (orig-lisp-close (char-syntax ?\}))
+                   (orig-lisp-open (aref lisp-mode-syntax-table ?\{))
+                   (orig-lisp-close (aref lisp-mode-syntax-table ?\}))
                    (has-elisp-table (boundp 'emacs-lisp-mode-syntax-table))
                    (orig-elisp-open (and has-elisp-table
-                                         (with-syntax-table emacs-lisp-mode-syntax-table
-                                           (char-syntax ?\{))))
+                                         (aref emacs-lisp-mode-syntax-table ?\{)))
                    (orig-elisp-close (and has-elisp-table
-                                          (with-syntax-table emacs-lisp-mode-syntax-table
-                                            (char-syntax ?\})))))
+                                          (aref emacs-lisp-mode-syntax-table ?\}))))
               (unwind-protect
                   (progn
                     (modify-syntax-entry ?\{ "_" lisp-mode-syntax-table)
@@ -1596,11 +1594,11 @@ already open read-only."
                       (modify-syntax-entry ?\{ "_" emacs-lisp-mode-syntax-table)
                       (modify-syntax-entry ?\} "_" emacs-lisp-mode-syntax-table))
                     (pp-buffer))
-                (modify-syntax-entry ?\{ (char-to-string orig-lisp-open) lisp-mode-syntax-table)
-                (modify-syntax-entry ?\} (char-to-string orig-lisp-close) lisp-mode-syntax-table)
+                (aset lisp-mode-syntax-table ?\{ orig-lisp-open)
+                (aset lisp-mode-syntax-table ?\} orig-lisp-close)
                 (when has-elisp-table
-                  (modify-syntax-entry ?\{ (char-to-string orig-elisp-open) emacs-lisp-mode-syntax-table)
-                  (modify-syntax-entry ?\} (char-to-string orig-elisp-close) emacs-lisp-mode-syntax-table))))
+                  (aset emacs-lisp-mode-syntax-table ?\{ orig-elisp-open)
+                  (aset emacs-lisp-mode-syntax-table ?\} orig-elisp-close))))
             ;; Fix pp-buffer bugs that split '/\. or '\, across spaces/newlines
             (goto-char (point-min))
             (while (re-search-forward "'/[ \t\r\n]+\\." nil t)
