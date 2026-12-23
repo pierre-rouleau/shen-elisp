@@ -1566,6 +1566,7 @@ already open read-only."
 
 ;; [[file:shen-elisp.org::*Evaluating Bootstrapped KLambda][Evaluating Bootstrapped KLambda:2]]
 (defun shen/kl-to-buffer (X B)
+  "Compile KLambda form X to Emacs Lisp and append it to buffer B."
   (let* ((compiled-form
           (shen/internal/nil-to-null
            (shen/internal/add-1+
@@ -1577,8 +1578,12 @@ already open read-only."
           (with-temp-buffer
             (prin1 compiled-form (current-buffer))
             (goto-char (point-min))
-            (let ((pp-max-width nil))
-              (pp-buffer))
+            (let* ((pp-max-width nil)
+                   (table (copy-syntax-table emacs-lisp-mode-syntax-table)))
+              (modify-syntax-entry ?\{ "_" table)
+              (modify-syntax-entry ?\} "_" table)
+              (let ((emacs-lisp-mode-syntax-table table))
+                (pp-buffer)))
             ;; Fix pp-buffer bugs that split '/\. or '\, across spaces/newlines
             (goto-char (point-min))
             (while (re-search-forward "'/[ \t\r\n]+\\." nil t)
@@ -1591,6 +1596,7 @@ already open read-only."
       (save-excursion
         (goto-char (point-max))
         (insert formatted "\n")))))
+
 ;; Evaluating Bootstrapped KLambda:2 ends here
 
 ;; [[file:shen-elisp.org::*Providing The Primitives][Providing The Primitives:1]]
