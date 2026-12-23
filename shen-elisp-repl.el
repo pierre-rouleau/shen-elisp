@@ -7,8 +7,8 @@
 ;; Maintainer: Pierre Rouleau <prouleau001@gmail.com>
 ;; URL: https://github.com/pierre-rouleau/shen-elisp
 ;; Created   : 2015
-;; Version: 0.2.1
-;; Package-Version: 20261222.1526
+;; Version: 2.0
+;; Package-Version: 20261223.1149
 ;; Keywords: languages, shen, elisp
 ;; Package-Requires: ((emacs "25.1"))
 ;; SPDX-License-Identifier: BSD-3-Clause
@@ -32,7 +32,7 @@
 ;; [[file:shen-elisp.org::*Credits][Credits:1]]
 (defconst shen/shen.credits
   (format "%s\n%s\n%s\n%s\n\n"
-          "Shen, copyright (C) 2010-2015 Mark Tarver"
+          "Shen, copyright (C) 2010-2026 Mark Tarver"
           (format "www.shenlanguage.org, %s" (shen/value '*version*))
           (format "running under %s, implementation: %s" (shen/value '*language*) (shen/value '*implementation*))
           (format "port %s ported by %s" (shen/value '*port*) (shen/value '*porters*))))
@@ -123,7 +123,12 @@ This is a continuation check, not a full Shen syntax check."
          (or stack in-string (> block-depth 0))
          t)))
 
-(defun shen/repl-return nil
+(defun shen/repl-return ()
+    "Submit the current Shen REPL input or insert a newline if incomplete.
+When point precedes the process mark, delegate immediately to
+`shen/repl-send-input'.  Otherwise, move point to the end of the buffer
+and check the editable input via `shen/repl-input-incomplete-p'; insert a
+newline if more input is required, or send the input to the REPL."
   (interactive)
   (let ((process (get-buffer-process (current-buffer))))
     (unless process
@@ -138,15 +143,23 @@ This is a continuation check, not a full Shen syntax check."
           (insert "\n")
         (shen/repl-send-input)))))
 
-(defun shen/repl-tab nil
+(defun shen/repl-tab ()
+    "Complete the symbol or filename at point in the Shen REPL."
   (interactive)
   (completion-at-point))
 
-(defun shen/repl-complete-filename nil
+(defun shen/repl-complete-filename ()
+  "Complete filenames when point is inside a string literal in the Shen REPL.
+Use `parse-partial-sexp' from `comint-last-input-start' to check whether
+point is inside a string and delegate to `comint-filename-completion'."
   (when (nth 3 (parse-partial-sexp comint-last-input-start (point)))
     (comint-filename-completion)))
 
-(defun shen/repl-completion-at-point nil
+(defun shen/repl-completion-at-point ()
+  "Return completion data for Shen function symbols at point.
+Determine the symbol bounds around point, collect all bound symbols
+prefixed with `shen/prefix' into an obarray without the prefix, and
+annotate candidates with `shen/repl-annotate-type-or-arity'."
   (let* ((pos (point))
          (beg (condition-case nil
                   (save-excursion
@@ -176,13 +189,19 @@ This is a continuation check, not a full Shen syntax check."
           :annotation-function #'shen/repl-annotate-type-or-arity)))
 
 (defun shen/repl-annotate-type-or-arity (S)
-  (let ((signature shen/shen.*signedfuncs*))
+    "Return a completion annotation string for Shen symbol name S.
+Look up S in Shen's `shen.*signedfuncs*' alist and return its formatted
+type signature if present; otherwise fall back to its arity via
+`shen/arity', or return an empty string if neither is available."
+  (let ((signature (condition-case nil
+                       (shen/value 'shen.*signedfuncs*)
+                     (error nil))))
     (while (and signature
                 (not (string-equal (symbol-name (car (car signature))) S)))
       (setq signature (cdr signature)))
     (if signature
         (format " : %s" (cdr (car signature)))
-      (let ((arity (condition-case nil (shen/arity S) (error -1))))
+      (let ((arity (condition-case nil (shen/arity (intern S)) (error -1))))
         (if (not (eq arity -1))
             (format "%d" arity)
           "")))))
@@ -193,6 +212,12 @@ This is a continuation check, not a full Shen syntax check."
 (defconst *shen-repl* "*shen-repl*")
 
 (defun shen/repl-send-input ()
+  "Send the current REPL input to Shen and display the result or error.
+Invoke `comint-send-input', reset the per-evaluation counters via
+`shen/shen.initialise_environment', and evaluate `shen/repl-input'
+through `shen/repl-eval'.  Handle user interruptions and evaluation
+errors by emitting a prompt to the REPL process, then move point to the
+end of `*shen-repl*'."
   (interactive)
   (comint-send-input)
   (let ((process (shen/repl-process)))
@@ -214,6 +239,10 @@ This is a continuation check, not a full Shen syntax check."
 
 ;; [[file:shen-elisp.org::*Evaluating User Input][Evaluating User Input:1]]
 (defun shen/repl-standard-output-impl (process)
+  "Return a buffered output stream function writing to comint PROCESS.
+The returned closure accepts a character to enqueue for batched emission
+to PROCESS via `comint-output-filter' (flushed after 0.1 seconds), or
+`t' to flush any pending output immediately and cancel the timer."
   (let* ((output-buffer nil)
          (flush-timer nil)
          (flush-buffer
@@ -246,8 +275,14 @@ This is a continuation check, not a full Shen syntax check."
   (get-buffer-process (current-buffer)))
 
 (defun shen/repl-eval (input-string)
-  "Evaluate INPUT-STRING as a Shen form."
+  "Evaluate INPUT-STRING as a Shen expression in the REPL.
+Temporarily bind Shen's `*stinput*' stream to INPUT-STRING followed by a
+newline and `*stoutput*' to a comint output handler, invoke
+`shen/shen.read-evaluate-print', restore the original streams, and emit
+any diagnostic message followed by the next prompt."
   (let* ((active-process (shen/repl-process))
+         (input-symbol (intern (concat shen/prefix "*stinput*")))
+         (previous-input (symbol-value input-symbol))
          (output-symbol (intern (concat shen/prefix "*stoutput*")))
          (previous-output (symbol-value output-symbol))
          (repl-output (shen/repl-standard-output-impl active-process))
@@ -255,33 +290,24 @@ This is a continuation check, not a full Shen syntax check."
     (unwind-protect
         (condition-case ex
             (progn
+              (shen/set '*stinput* (vector (append input-string '(10))))
               (shen/set '*stoutput* repl-output)
               (set-buffer (get-buffer *shen-repl*))
-              (let ((Lineread
-                     (shen/compile
-                      #'shen/shen.<st_input> (append input-string '(10))
-                      (lambda (Err) (signal (car Err) (cdr Err))))))
-                (shen/shen.record-it input-string)
-                (let* ((history (shen/value 'shen.*history*))
-                       (newline-read
-                        (shen/shen.retrieve-from-history-if-needed
-                         (shen/@p Lineread input-string) history))
-                       (parsed (shen/fst newline-read)))
-                  (when parsed
-                    (shen/shen.update_history newline-read history)
-                    (shen/shen.toplevel parsed)))))
+              (shen/shen.read-evaluate-print))
           (shen/error
            (setq diagnostic (format "%s" (nth 1 ex)))))
-      ;; Restore the exact previous stream even if flushing fails.
+      ;; Restore the exact previous streams even if flushing fails.
       (let ((inhibit-quit t))
         (unwind-protect
             (funcall repl-output t)
-          (set output-symbol previous-output))))
+          (set output-symbol previous-output)
+          (set input-symbol previous-input))))
     (comint-output-filter
      active-process
      (if diagnostic
          (format "\n%s\n\n%s" diagnostic (shen/make-prompt))
        (format "\n%s" (shen/make-prompt))))))
+
 ;; Evaluating User Input:2 ends here
 
 ;; [[file:shen-elisp.org::*The REPL Mode][The REPL Mode:1]]

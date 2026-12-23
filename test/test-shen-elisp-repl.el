@@ -2,7 +2,7 @@
 
 ;; Created   : Friday, December 18 2026.
 ;; Author    : Pierre Rouleau <prouleau001@gmail.com>
-;; Time-stamp: <2026-12-22 14:47:50 EST, updated by Pierre Rouleau>
+;; Time-stamp: <2026-12-23 11:08:21 EST, updated by Pierre Rouleau>
 
 ;;; --------------------------------------------------------------------------
 ;;; Commentary:
@@ -25,19 +25,23 @@
 (defvar shen/repl-input)
 
 (ert-deftest shen-repl-restores-output-after-quit ()
-  "Restore the exact output stream after interrupted evaluation."
-  (let* ((storage (intern (concat shen/prefix "*stoutput*")))
-         (was-bound (boundp storage))
-         (old-output (when was-bound (symbol-value storage)))
-         (real-eval (symbol-function 'shen/repl-eval))
-         (real-value (symbol-function 'shen/value))
-         (previous-output (lambda (_char) nil))
-         (repl-output (lambda (_char) nil))
+  "Restore the exact input and output streams after interrupted evaluation."
+  (let* ((input-storage    (intern (concat shen/prefix "*stinput*")))
+         (was-input-bound  (boundp input-storage))
+         (old-input        (when was-input-bound (symbol-value input-storage)))
+         (output-storage   (intern (concat shen/prefix "*stoutput*")))
+         (was-output-bound (boundp output-storage))
+         (old-output       (when was-output-bound (symbol-value output-storage)))
+         (real-eval        (symbol-function 'shen/repl-eval))
+         (previous-input   (vector nil))
+         (previous-output  (lambda (_char) nil))
+         (repl-output      (lambda (_char) nil))
          during-eval after-eval exit-observed quit-escaped)
     (unwind-protect
         (with-temp-buffer
           (let ((*shen-repl* (buffer-name))
                 (shen/repl-input nil))
+            (shen/set '*stinput* previous-input)
             (shen/set '*stoutput* previous-output)
             (cl-letf (((symbol-function 'comint-send-input)
                        (lambda (&rest _)
@@ -48,25 +52,8 @@
                        (lambda () nil))
                       ((symbol-function 'shen/repl-standard-output-impl)
                        (lambda (_process) repl-output))
-                      ((symbol-function 'shen/compile)
-                       (lambda (&rest _) 'test-form))
-                      ((symbol-function 'shen/shen.record-it)
-                       (lambda (&rest _) nil))
-                      ((symbol-function 'shen/value)
-                       (lambda (key)
-                         (if (eq key 'shen.*history*)
-                             nil
-                           (funcall real-value key))))
-                      ((symbol-function 'shen/@p)
-                       (lambda (&rest _) 'test-pair))
-                      ((symbol-function 'shen/shen.retrieve-from-history-if-needed)
-                       (lambda (&rest _) 'test-pair))
-                      ((symbol-function 'shen/fst)
-                       (lambda (&rest _) 'test-form))
-                      ((symbol-function 'shen/shen.update_history)
-                       (lambda (&rest _) nil))
-                      ((symbol-function 'shen/shen.toplevel)
-                       (lambda (&rest _)
+                      ((symbol-function 'shen/shen.read-evaluate-print)
+                       (lambda ()
                          (setq during-eval (shen/value '*stoutput*))
                          (signal 'quit nil)))
                       ((symbol-function 'shen/make-prompt)
@@ -88,12 +75,16 @@
               (should (eq after-eval previous-output))
               (should-not quit-escaped)
               (should (eq (shen/value '*stoutput*) previous-output))
+              (should (eq (shen/value '*stinput*) previous-input))
               (should (string-match-p "Interrupted" (buffer-string)))
               (should (string-match-p
                        (regexp-quote "(0-) ") (buffer-string))))))
-      (if was-bound
-          (set storage old-output)
-        (makunbound storage)))))
+      (if was-input-bound
+          (set input-storage old-input)
+        (makunbound input-storage))
+      (if was-output-bound
+          (set output-storage old-output)
+        (makunbound output-storage)))))
 
 ;;; --------------------------------------------------------------------------
 (provide 'test-shen-elisp-repl)

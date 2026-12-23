@@ -31,18 +31,24 @@
       (mapcar (lambda (klFile) (concat *klambda-directory* klFile))
               '("toplevel.kl" "core.kl" "sys.kl" "dict.kl" "sequent.kl"
                 "yacc.kl" "reader.kl" "prolog.kl" "track.kl" "load.kl"
-                "writer.kl" "macros.kl" "declarations.kl" "t-star.kl" "types.kl")))
+                "writer.kl" "macros.kl" "declarations.kl" "t-star.kl" "types.kl"
+                "init.kl"
+                ;; "stlib.kl"
+                )))
+
+
 ;; Collecting KLambda files:1 ends here
 
 ;; [[file:shen-elisp.org::*Modifying The Elisp Reader For KLambda][Modifying The Elisp Reader For KLambda:1]]
 (defvar shen/*klambda-syntax-table*
-      (let ((table (make-syntax-table lisp-mode-syntax-table)))
-        (modify-syntax-entry 59 "_" table) ;; semi-colon
-        (modify-syntax-entry ?, "_" table)
-        (modify-syntax-entry ?# "_" table)
-        (modify-syntax-entry ?' "_" table)
-        (modify-syntax-entry ?` "_" table)
-        table))
+  (let ((table (make-syntax-table lisp-mode-syntax-table)))
+    (modify-syntax-entry 59 "_" table) ;; semi-colon
+    (modify-syntax-entry ?, "_" table)
+    (modify-syntax-entry ?# "_" table)
+    (modify-syntax-entry ?' "_" table)
+    (modify-syntax-entry ?` "_" table)
+    (modify-syntax-entry ?\\ "_" table)
+    table))
 
 (defun shen/get-klambda-sexp-strings (klambda-file)
   (with-temp-buffer
@@ -71,7 +77,38 @@
 ;; Modifying The Elisp Reader For KLambda:2 ends here
 
 ;; [[file:shen-elisp.org::*Modifying The Elisp Reader For KLambda][Modifying The Elisp Reader For KLambda:3]]
+
+;; How this works:
+;;
+;; 1. Boundary Scanning (shen/get-klambda-sexp-strings): Because
+;;    shen/*klambda-syntax-table* assigns ?\\ symbol syntax ("_") rather than
+;;    escape syntax ("\\"), scan-lists does not treat \" inside a KLambda
+;;    string like "\" as an escaped quote. It finds the true closing " and
+;;    extracts the exact S-expression substring.
+;;
+;; 2. String & Symbol Sanitization (shen/remove-reserved-elisp-characters):
+;;    The character-by-character scanner tracks whether it is inside a
+;;    double-quoted string (InString):
+;;    - Inside strings (InString is non-nil): Every literal backslash (?\\) is
+;;      doubled into "\\\\" (two backslashes in the output string), while
+;;      KLambda symbol characters like ,, #, ', `, and ; are left untouched.
+;;    - Outside strings (InString is nil): Any character listed in
+;;      shen/*illegal-character->spelling* is replaced by its safe spelling
+;;      token so the Emacs Lisp reader will not treat it as reader syntax.
+;;
+;; 3. Reader Parsing (read): When Emacs Lisp's read parses "\\\\" (a quote,
+;;    two backslashes, and a quote), it unescapes the two backslashes into a
+;;    single-character Elisp string containing one literal
+;;    backslash—preserving KLambda's string semantics without tripping the
+;;    reader.
+
 (defun shen/remove-reserved-elisp-characters (klambda-sexp-string)
+  "Sanitize KLAMBDA-SEXP-STRING so it can be parsed by Emacs Lisp `read'.
+Outside double-quoted strings, replace characters listed in
+`shen/*illegal-character->spelling*' with their safe spelling tokens.
+Inside double-quoted strings, preserve those characters verbatim while
+doubling backslashes so `read' interprets them as literal characters
+rather than escape sequences."
   (let ((InString nil)
         (illegal-characters
          (mapcar
@@ -95,6 +132,8 @@
             (progn
               (setq InString 't)
               (append-and-advance))))
+         ((and InString (char-equal (string-to-char curr) ?\\))
+          (append-and-advance "\\\\"))
          ((memq (string-to-char curr) illegal-characters)
           (if InString
               (append-and-advance)
@@ -185,6 +224,18 @@
       (find-file-noselect
        (concat (file-name-as-directory default-directory)
                (file-relative-name "shen-elisp.el"))))
+
+(defun eval-klambda-sexp-string (klambda-sexp-string)
+  (let ((ast (shen/put-reserved-elisp-chars-back
+              (read
+               (shen/remove-reserved-elisp-characters
+                klambda-sexp-string)))))
+    (shen/kl-to-buffer ast *temp-shen-buffer*)))
+
+(defun eval-klambda-file (klambda-file)
+  (dolist (klambda-sexp-string (shen/get-klambda-sexp-strings klambda-file) nil)
+    (eval-klambda-sexp-string klambda-sexp-string)))
+
 (defun eval-klambda-files (klambda-files)
   (with-current-buffer *temp-shen-buffer*
     (progn
@@ -199,8 +250,8 @@
 ;; Maintainer: Pierre Rouleau <prouleau001@gmail.com>
 ;; URL: https://github.com/pierre-rouleau/shen-elisp
 ;; Created   : 2015
-;; Version: 0.2.1
-;; Package-Version: 20261222.1526
+;; Version: 2.0
+;; Package-Version: 20261223.1149
 ;; Keywords: languages, shen, elisp
 ;; Package-Requires: ((emacs \"25.1\"))
 ;; SPDX-License-Identifier: BSD-3-Clause
@@ -219,15 +270,32 @@
 ;;; Commentary:
 
 ;; This is an implementation of the Shen programming language in
-;; Elisp. The end goal is to provide:
+;; Elisp.  It supports Shen 43.9 on Emacs 25.1 and later.
 ;;
-;; 1. An easy way to play with Shen with no other installation
-;;    hassle (assuming you use Emacs).
-;; 2. A first-class development experience when writing Shen.
-;;    The idea is that an editor that understands the code can
-;;    be much more helpful than one that does not. To this end
-;;    the roadmap involves a full gamut of source code
-;;    introspection and debugging tools.
+;; The end goal is to provide:
+;; 1. an easy way to play with Shen with Emacs; nothing else.
+;; 2. a first-class development experience when writing Shen on Emacs,
+;; 3. ability to call Emacs Lisp function from Shen and Shen code from
+;;    Emacs Lisp.
+;;
+;; * Features
+;; The *shen/repl* Emacs Lisp function that starts a Shen REPL inside Emacs.
+;; It has the following features:
+;;
+;; 1. If shen-mode is available, the shen-elisp REPL buffer is fontified.
+;; 2. Supports tab-completion of function names.
+;; 3. It supports comments and expressions typed across multiple lines.
+;; 4. Shen<-->Elisp FFI support:
+;;    - Call Emacs Lisp function from Shen
+;;      - Pre-register an Emacs Lisp function with the *shen-export-elisp* macro
+;;        in your Emacs Lisp code and then call that function with the same name
+;;        prefixed with ~elisp.~.
+;;      - Call any Emacs Lisp function with the *elisp.call*
+;;    - Call Shen functions from Emacs Lisp with *shen-funcall*
+;; 5. Interrupt a long running expression in *shen/repl* by typing C-g
+;; 6. Stop the *shen/repl* by typing C-d at an empty prompt or C-c C-d
+;;    otherwise.
+;;
 
 ;;; Code:
 
@@ -241,19 +309,11 @@
       (dolist (klambda-file klambda-files nil)
         (eval-klambda-file klambda-file))
       (goto-char (point-max))
+      (eval-klambda-sexp-string "(shen.initialise)")
+      ;; (eval-klambda-sexp-string "(stlib.initialise)")
       (insert (format "%s\n" "(provide 'shen-elisp)"))
       (save-buffer))))
 
-(defun eval-klambda-sexp-string (klambda-sexp-string)
-  (let ((ast (shen/put-reserved-elisp-chars-back
-              (read
-               (shen/remove-reserved-elisp-characters
-                klambda-sexp-string)))))
-    (shen/kl-to-buffer ast *temp-shen-buffer*)))
-
-(defun eval-klambda-file (klambda-file)
-  (dolist (klambda-sexp-string (shen/get-klambda-sexp-strings klambda-file) nil)
-    (eval-klambda-sexp-string klambda-sexp-string)))
 ;; Iterating over KLambda Files:1 ends here
 
 ;; [[file:shen-elisp.org::*The Runner][The Runner:1]]
