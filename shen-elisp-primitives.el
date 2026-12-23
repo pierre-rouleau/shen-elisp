@@ -122,7 +122,9 @@
 ;;; Code
 
 ;; [[file:shen-elisp.org::*Dependencies][Dependencies:1]]
+(require 'cl-lib)
 (require 'cl-macs)
+(require 'lisp-mode)
 (require 'pp)                           ; use: `pp-buffer'
 
 (declare-function shen/arity    "ext:shen-klambda" (F))
@@ -1578,12 +1580,20 @@ already open read-only."
           (with-temp-buffer
             (prin1 compiled-form (current-buffer))
             (goto-char (point-min))
-            (let ((pp-max-width nil)
-                  (table (copy-syntax-table lisp-mode-syntax-table)))
-              (modify-syntax-entry ?\{ "_" table)
-              (modify-syntax-entry ?\} "_" table)
-              (cl-letf (((symbol-function 'emacs-lisp-mode)
-                         (lambda () (set-syntax-table table))))
+            (let* ((pp-max-width nil)
+                   (lisp-table (copy-syntax-table lisp-mode-syntax-table))
+                   (vars '(lisp-mode-syntax-table))
+                   (vals nil))
+              (modify-syntax-entry ?\{ "_" lisp-table)
+              (modify-syntax-entry ?\} "_" lisp-table)
+              (push lisp-table vals)
+              (when (boundp 'emacs-lisp-mode-syntax-table)
+                (let ((elisp-table (copy-syntax-table emacs-lisp-mode-syntax-table)))
+                  (modify-syntax-entry ?\{ "_" elisp-table)
+                  (modify-syntax-entry ?\} "_" elisp-table)
+                  (push 'emacs-lisp-mode-syntax-table vars)
+                  (push elisp-table vals)))
+              (cl-progv vars vals
                 (pp-buffer)))
             ;; Fix pp-buffer bugs that split '/\. or '\, across spaces/newlines
             (goto-char (point-min))
