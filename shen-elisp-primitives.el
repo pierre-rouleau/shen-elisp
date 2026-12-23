@@ -1578,27 +1578,13 @@ already open read-only."
           (with-temp-buffer
             (prin1 compiled-form (current-buffer))
             (goto-char (point-min))
-            (let* ((pp-max-width nil)
-                   (orig-lisp-open (aref lisp-mode-syntax-table ?\{))
-                   (orig-lisp-close (aref lisp-mode-syntax-table ?\}))
-                   (has-elisp-table (boundp 'emacs-lisp-mode-syntax-table))
-                   (orig-elisp-open (and has-elisp-table
-                                         (aref emacs-lisp-mode-syntax-table ?\{)))
-                   (orig-elisp-close (and has-elisp-table
-                                          (aref emacs-lisp-mode-syntax-table ?\}))))
-              (unwind-protect
-                  (progn
-                    (modify-syntax-entry ?\{ "_" lisp-mode-syntax-table)
-                    (modify-syntax-entry ?\} "_" lisp-mode-syntax-table)
-                    (when has-elisp-table
-                      (modify-syntax-entry ?\{ "_" emacs-lisp-mode-syntax-table)
-                      (modify-syntax-entry ?\} "_" emacs-lisp-mode-syntax-table))
-                    (pp-buffer))
-                (aset lisp-mode-syntax-table ?\{ orig-lisp-open)
-                (aset lisp-mode-syntax-table ?\} orig-lisp-close)
-                (when has-elisp-table
-                  (aset emacs-lisp-mode-syntax-table ?\{ orig-elisp-open)
-                  (aset emacs-lisp-mode-syntax-table ?\} orig-elisp-close))))
+            (let ((pp-max-width nil)
+                  (table (copy-syntax-table lisp-mode-syntax-table)))
+              (modify-syntax-entry ?\{ "_" table)
+              (modify-syntax-entry ?\} "_" table)
+              (cl-letf (((symbol-function 'emacs-lisp-mode)
+                         (lambda () (set-syntax-table table))))
+                (pp-buffer)))
             ;; Fix pp-buffer bugs that split '/\. or '\, across spaces/newlines
             (goto-char (point-min))
             (while (re-search-forward "'/[ \t\r\n]+\\." nil t)
