@@ -127,10 +127,31 @@
 (require 'lisp-mode)
 (require 'pp)                           ; use: `pp-buffer'
 
+;; ---------------------------------------------------------------------------
+;; In Emacs 28 and earlier, max-specpdl-size defaulted to 1300 (and
+;; max-lisp-eval-depth to 800), whereas Emacs 29+ raised the defaults to 2500
+;; and 1600.
+;;
+;; During deep typechecking/Prolog search in c-minus.shen, Shen's
+;; sequent-calculus typechecker exceeds 1300 specpdl bindings—which is why
+;; Emacs 29.4+ passed and Emacs 28.2 hit Variable binding depth exceeds
+;; max-specpdl-size.
+
+(when (and (< emacs-major-version 29)
+           (boundp 'max-specpdl-size)
+           (< (symbol-value 'max-specpdl-size) 4000))
+  (set 'max-specpdl-size 4000))
+(when (< max-lisp-eval-depth 2000)
+  (setq max-lisp-eval-depth 2000))
+
+;; ---------------------------------------------------------------------------
+;; Forward Declarations
+
 (declare-function shen/arity    "ext:shen-klambda" (F))
 (declare-function shen/stoutput "ext:shen-klambda" ())
 (declare-function shen/stinput "shen-elisp" ())
 
+;; ---------------------------------------------------------------------------
 ;; Declare this optional variable special without giving it a value.
 (defvar pp-max-width)
 ;; Dependencies:1 ends here
