@@ -139,10 +139,10 @@
 
 (when (and (< emacs-major-version 29)
            (boundp 'max-specpdl-size)
-           (< (symbol-value 'max-specpdl-size) 100000))
-  (set 'max-specpdl-size 100000))
-(when (< max-lisp-eval-depth 25000)
-  (setq max-lisp-eval-depth 25000))
+           (< (symbol-value 'max-specpdl-size) 500000))
+  (set 'max-specpdl-size 500000))
+(when (< max-lisp-eval-depth 100000)
+  (setq max-lisp-eval-depth 100000))
 
 ;; ---------------------------------------------------------------------------
 ;; Forward Declarations
