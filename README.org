@@ -35,7 +35,7 @@ It has the following features:
 * Tests
 
   - The project has Ert-driven tests controlled by the GNU Makefile that run on each build.
-- It also runs the Shen Conformance Tests.  They currently succeed on Emacs 31.1, 30.2 and 29.4.
+- It also runs the Shen Conformance Tests.  The Shen Conformance Test pass on all supported Emacs versions.
 
 * Installation
 This port is completely self-contained and requires Emacs 25.1.
