@@ -1,9 +1,13 @@
 #+TITLE: Shen Elisp
 #+AUTHOR: Aditya Siram, Pierre Rouleau
 [[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml/badge.svg?branch=master&event=push]]
+[[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/shen-conformance.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/shen-conformance.yaml/badge.svg]]
+[[https://melpa.org/#/shen-elisp][file:https://melpa.org/packages/shen-elisp-badge.svg]]
 
 * Purpose
 This is an implementation of the [[http://shenlanguage.org][Shen programming language]] in Elisp.
+It supports Shen 43.9 on Emacs 25.1 and later.
+
 This project builds on the work done by [[https://github.com/deech/shen-elisp][Aditya Siram's shen-elisp project]].
 
 The end goal is to provide:
@@ -12,19 +16,26 @@ The end goal is to provide:
 3. ability to call Emacs Lisp function from Shen and Shen code from Emacs Lisp.
 
 * Features
-The *shen/repl/* Emacs Lisp function that starts a Shen REPL inside Emacs.
+The *shen/repl* Emacs Lisp function that starts a Shen REPL inside Emacs.
 It has the following features:
 1. If [[https://github.com/eschulte/shen-mode][shen-mode]] is available, the shen-elisp REPL buffer is fontified.
-2. The Shen REPL supports comments and expressions typed across multiple lines.
-3. Call Emacs Lisp functions from Shen:
-   - Pre-register an Emacs Lisp function with the *shen-export-elisp* macro
-     in your Emacs Lisp code and then call that function with the same name
-     prefixed with ~elisp.~.
-   - Call any Emacs Lisp function with the *elisp.call*
-4. Supports tab-completion.
-5. [[#shenelisp-ffi][FFI]] support: call Emacs Lisp function from Shen and call Shen functions from Emacs Lisp.
-6. Interrupt a long running expression in *shen/repl* by typing ~C-g~.
-7. Stop the *shen/repl* by typing ~C-d~ at an empty prompt or ~C-c C-d~ otherwise.
+2. Supports tab-completion of function names.
+3. It supports comments and expressions typed across multiple lines.
+4. [[#shenelisp-ffi][FFI]] support:
+   - Call Emacs Lisp function from Shen
+     - Pre-register an Emacs Lisp function with the *shen-export-elisp* macro
+       in your Emacs Lisp code and then call that function with the same name
+       prefixed with ~elisp.~.
+     - Call any Emacs Lisp function with the *elisp.call*
+   - Call Shen functions from Emacs Lisp with *shen-funcall*
+5. Interrupt a long running expression in *shen/repl* by typing ~C-g~.
+6. Stop the *shen/repl* by typing ~C-d~ at an empty prompt or ~C-c C-d~
+   otherwise.
+
+* Tests
+
+  - The project has Ert-driven tests controlled by the GNU Makefile that run on each build.
+- It also runs the Shen Conformance Tests.  The Shen Conformance Test pass on all supported Emacs versions.
 
 * Installation
 This port is completely self-contained and requires Emacs 25.1.
@@ -238,10 +249,10 @@ You can also call an Elisp function that has not been pre-registered with
 *elisp.call*:
 
 #+begin_src shen
-Shen, copyright (C) 2010-2015 Mark Tarver
-www.shenlanguage.org, Shen 21
+Shen, copyright (C) 2010-2026 Mark Tarver
+www.shenlanguage.org, Shen 43.9
 running under Elisp, implementation: aarch64-apple-darwin23.6.0
-port 1.7 ported by Aditya Siram
+port 2.0 ported by Pierre Rouleau
 
 (0-) (elisp.call "concat" ["Hello, " "Shen!"])
 "Hello, Shen!"
@@ -257,10 +268,10 @@ built-in Shen function or a function you first define in the *shen/repl*.
 Here we define the *factorial* Shen function in the *shen/repl*:
 
 #+begin_src shen
-Shen, copyright (C) 2010-2015 Mark Tarver
-www.shenlanguage.org, Shen 21
+Shen, copyright (C) 2010-2026 Mark Tarver
+www.shenlanguage.org, Shen 43.9
 running under Elisp, implementation: aarch64-apple-darwin23.6.0
-port 1.7 ported by Aditya Siram
+port 2.0 ported by Pierre Rouleau
 
 (0-) (define factorial
       0 -> 1

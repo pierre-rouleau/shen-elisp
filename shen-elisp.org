@@ -1900,7 +1900,7 @@ The credits that appear at the top of each REPL session.
 #+BEGIN_SRC elisp :tangle shen-elisp-repl.el
 (defconst shen/shen.credits
   (format "%s\n%s\n%s\n%s\n\n"
-          "Shen, copyright (C) 2010-2015 Mark Tarver"
+          "Shen, copyright (C) 2010-2026 Mark Tarver"
           (format "www.shenlanguage.org, %s" (shen/value '*version*))
           (format "running under %s, implementation: %s" (shen/value '*language*) (shen/value '*implementation*))
           (format "port %s ported by %s" (shen/value '*port*) (shen/value '*porters*))))
@@ -2363,60 +2363,108 @@ Now we can finally collect, and parse all the s-expressions in the
 KLambda files and then pass the result to ~shen/eval-kl~ to transform
 KLambda code into Elisp.
 #+BEGIN_SRC elisp :tangle install/shen-elisp__install.el
-(setq *temp-shen-buffer*
-      (find-file-noselect
-       (concat (file-name-as-directory default-directory)
-               (file-relative-name "shen-elisp.el"))))
-(defun eval-klambda-files (klambda-files)
-  (with-current-buffer *temp-shen-buffer*
-    (progn
-      (erase-buffer)
-      (insert "\
-;;; shen-elisp.el --- An implementation of the Shen programming language  -*- lexical-binding: t -*-
+  (setq *temp-shen-buffer*
+        (find-file-noselect
+         (concat (file-name-as-directory default-directory)
+                 (file-relative-name "shen-elisp.el"))))
+  (defun eval-klambda-files (klambda-files)
+    (with-current-buffer *temp-shen-buffer*
+      (progn
+        (erase-buffer)
+        (insert "\
+  ;;; shen-elisp.el --- An implementation of the Shen programming language  -*- lexical-binding: t -*-
 
-;; Copyright (C) 2015-2026  Aditya Siram
+  ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
+  ;; Copyright (c) 2026, Pierre Rouleau.
 
-;; Author: Aditya Siram <aditya.siram@gmail.com>
-;; Homepage: https://github.com/deech/shen-elisp
-;; License: BSD 3-Clause License
-;;   http://opensource.org/licenses/BSD-3-Clause
+  ;; Author: Aditya Siram
+  ;; Maintainer: Pierre Rouleau <prouleau001@gmail.com>
+  ;; URL: https://github.com/pierre-rouleau/shen-elisp
+  ;; Created   : 2015
+  ;; Version: 0.2.1
+  ;; Package-Version: 20261222.1526
+  ;; Keywords: languages, shen, elisp
+  ;; Package-Requires: ((emacs "25.1"))
+  ;; SPDX-License-Identifier: BSD-3-Clause
 
-;; Keywords: shen elisp
-;; Package-Requires: ((emacs "24.4"))
-;;; Commentary:
 
-;; This is an implemenatation of the Shen programming language in
-;; Elisp. The end goal is to provide:
-;;
-;; 1. An easy way to play with Shen with no other installation
-;;    hassle (assuming you use Emacs).
-;; 2. A first-class development experience when writing Shen.
-;;    The idea is that an editor that understands the code can
-;;    be much more helpful than one that does not. To this end
-;;    the roadmap involves a full gamut of source code
-;;    introspection and debugging tools.
+  ;; KLambda license notice:
+  ;; Copyright (c) 2015, Mark Tarver
+  ;;
+  ;; All rights reserved.
+  ;;
+  ;; Redistribution and use in source and binary forms, with or without
+  ;; modification, are permitted provided that the following conditions are met:
+  ;; 1. Redistributions of source code must retain the above copyright
+  ;;    notice, this list of conditions and the following disclaimer.
+  ;; 2. Redistributions in binary form must reproduce the above copyright
+  ;;    notice, this list of conditions and the following disclaimer in the
+  ;;    documentation and/or other materials provided with the distribution.
+  ;; 3. The name of Mark Tarver may not be used to endorse or promote products
+  ;;    derived from this software without specific prior written permission.
+  ;;
+  ;; THIS SOFTWARE IS PROVIDED BY Mark Tarver ''AS IS'' AND ANY
+  ;; EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+  ;; WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+  ;; DISCLAIMED. IN NO EVENT SHALL Mark Tarver BE LIABLE FOR ANY
+  ;; DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+  ;; (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+  ;; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+  ;; ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+  ;; (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+  ;; SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-;;; Code:
+  ;;; Commentary:
 
-(require 'shen-elisp-primitives)
-(setq max-lisp-eval-depth 60000)
-(setq max-specpdl-size 13000)\n\n"
-                                  )
-      (goto-char (point-max))
-      (dolist (klambda-file klambda-files nil)
-        (eval-klambda-file klambda-file))
-      (goto-char (point-max))
-      (insert (format "%s\n" "(provide 'shen-elisp)"))
-      (save-buffer))))
-(defun eval-klambda-file (klambda-file)
-  (dolist (klambda-sexp-string (shen/get-klambda-sexp-strings klambda-file) nil)
-    (eval-klambda-sexp-string klambda-sexp-string)))
-(defun eval-klambda-sexp-string (klambda-sexp-string)
-  (let ((ast (shen/put-reserved-elisp-chars-back
-              (read
-               (shen/remove-reserved-elisp-characters
-                klambda-sexp-string)))))
-    (shen/kl-to-buffer ast *temp-shen-buffer*)))
+  ;; This is an implementation of the Shen programming language in
+  ;; Elisp.  It supports Shen 43.9 on Emacs 25.1 and later.
+  ;;
+  ;; The end goal is to provide:
+  ;; 1. an easy way to play with Shen with Emacs; nothing else.
+  ;; 2. a first-class development experience when writing Shen on Emacs,
+  ;; 3. ability to call Emacs Lisp function from Shen and Shen code from
+  ;;    Emacs Lisp.
+  ;;
+  ;; * Features
+  ;; The *shen/repl* Emacs Lisp function that starts a Shen REPL inside Emacs.
+  ;; It has the following features:
+  ;;
+  ;; 1. If shen-mode is available, the shen-elisp REPL buffer is fontified.
+  ;; 2. Supports tab-completion of function names.
+  ;; 3. It supports comments and expressions typed across multiple lines.
+  ;; 4. Shen<-->Elisp FFI support:
+  ;;    - Call Emacs Lisp function from Shen
+  ;;      - Pre-register an Emacs Lisp function with the *shen-export-elisp* macro
+  ;;        in your Emacs Lisp code and then call that function with the same name
+  ;;        prefixed with ~elisp.~.
+  ;;      - Call any Emacs Lisp function with the *elisp.call*
+  ;;    - Call Shen functions from Emacs Lisp with *shen-funcall*
+  ;; 5. Interrupt a long running expression in *shen/repl* by typing C-g
+  ;; 6. Stop the *shen/repl* by typing C-d at an empty prompt or C-c C-d
+  ;;    otherwise.
+  ;;
+
+  ;;; Code:
+
+  (require 'shen-elisp-primitives)
+  (setq max-lisp-eval-depth 60000)
+  (setq max-specpdl-size 13000)\n\n"
+                                    )
+        (goto-char (point-max))
+        (dolist (klambda-file klambda-files nil)
+          (eval-klambda-file klambda-file))
+        (goto-char (point-max))
+        (insert (format "%s\n" "(provide 'shen-elisp)"))
+        (save-buffer))))
+  (defun eval-klambda-file (klambda-file)
+    (dolist (klambda-sexp-string (shen/get-klambda-sexp-strings klambda-file) nil)
+      (eval-klambda-sexp-string klambda-sexp-string)))
+  (defun eval-klambda-sexp-string (klambda-sexp-string)
+    (let ((ast (shen/put-reserved-elisp-chars-back
+                (read
+                 (shen/remove-reserved-elisp-characters
+                  klambda-sexp-string)))))
+      (shen/kl-to-buffer ast *temp-shen-buffer*)))
 #+END_SRC
 * The Runner
 #+BEGIN_SRC elisp :tangle install/shen-elisp__install.el

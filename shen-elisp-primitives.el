@@ -1,4 +1,4 @@
-;; -*- lexical-binding: t -*-
+;;; shen-elisp-promitives.el --- Shen primitives implementation  -*- lexical-binding: t -*-
 ;; [[file:shen-elisp.org::*License][License:1]]
 
 ;; Copyright (c) 2015-2026 Aditya Siram. All Rights Reserved.
@@ -8,7 +8,7 @@
 ;; Maintainer: Pierre Rouleau <prouleau001@gmail.com>
 ;; URL: https://github.com/pierre-rouleau/shen-elisp
 ;; Created   : 2015
-;; Version: 0.2.1
+;; Version: 2.0
 ;; Package-Version: 20261222.1526
 ;; Keywords: languages, shen, elisp
 ;; Package-Requires: ((emacs "25.1"))
@@ -21,6 +21,8 @@
 ;; ---------------------------------------------------------------------------
 ;;
 ;; Modifications in version 0.2 and later
+;; ======================================
+;;
 ;; - Fix warning and eval bug in `shen/internal/nset-element-at':  the new
 ;;   code is simpler, uses simpler Emacs Lisp idioms.
 ;;   - In Emacs Lisp, eval does not have access to local lexical variables
@@ -85,17 +87,71 @@
 ;;        same.
 ;; - Fix: Move declare-functions of `shen/arity' and `shen/stoutput' at the
 ;;        top of the file, before their use.
+;;
+;; Version 2.0
+;; - Bug Fix: `shen/write-byte': fix detection of a read-only buffer.
+;;            Also fix the `write-char' argument order.
+;;            Also fixed `shen/open':
+;;            Writing to a newly created output file never worked properly
+;;            with the previous version of the code.
+;;
+;; - Support For Shen 43.9
+;;   - Add `shen/input+'
+;;   - Add support for 3 Shen primitives that were created between Shen 17 and
+;;     Shen 43.9: `shen/char-stream?', `shen/read-unit-string' and
+;;     `shen/write-string'
+;;   - Remove `shen.lazyderef': shen.valvector was removed in Shen 43.9, and
+;;     shen-elisp's tail-call trampoline already compiles Shen 43.9's native
+;;     shen.lazyderef into an iterative loop.
+;;   - Update function in `shen/internal/*namespacing-overrides*':
+;;     In Shen 43.9, function calls fn instead of shen.lookup-func:
+;;     Change shen/shen\.lookup-func to shen/fn
+;;     - Kept the unprefix-symbol logic so (function shen/foo) resolves foo,
+;;       and delegate to `shen/fn'.
+;;   - Update functions in `shen/internal/*performance-overrides*':
+;;     - Removed shen.lazyderef
+;;     - Update hash: In Shen 43.9, (hash X Limit) must return a non-negative
+;;       integer strictly less than Limit.
+;;     - Update shen.string->bytes to support Unicode. In Emacs Lisp,
+;;       (string-to-list "é") returns Unicode code points, whereas Shen 43.9
+;;       expects UTF-8 bytes.
+;;     - Remove untrack from `shen/internal/*bugfix-overrides*'
+
 
 ;; ---------------------------------------------------------------------------
 ;;; Code
 
 ;; [[file:shen-elisp.org::*Dependencies][Dependencies:1]]
+(require 'cl-lib)
 (require 'cl-macs)
+(require 'lisp-mode)
 (require 'pp)                           ; use: `pp-buffer'
+
+;; ---------------------------------------------------------------------------
+;; In Emacs 28 and earlier, max-specpdl-size defaulted to 1300 (and
+;; max-lisp-eval-depth to 800), whereas Emacs 29+ raised the defaults to 2500
+;; and 1600.
+;;
+;; During deep typechecking/Prolog search in c-minus.shen, Shen's
+;; sequent-calculus typechecker exceeds 1300 specpdl bindings—which is why
+;; Emacs 29.4+ passed and Emacs 28.2 hit Variable binding depth exceeds
+;; max-specpdl-size.
+
+(when (and (< emacs-major-version 29)
+           (boundp 'max-specpdl-size)
+           (< (symbol-value 'max-specpdl-size) 500000))
+  (set 'max-specpdl-size 500000))
+(when (< max-lisp-eval-depth 100000)
+  (setq max-lisp-eval-depth 100000))
+
+;; ---------------------------------------------------------------------------
+;; Forward Declarations
 
 (declare-function shen/arity    "ext:shen-klambda" (F))
 (declare-function shen/stoutput "ext:shen-klambda" ())
+(declare-function shen/stinput "shen-elisp" ())
 
+;; ---------------------------------------------------------------------------
 ;; Declare this optional variable special without giving it a value.
 (defvar pp-max-width)
 ;; Dependencies:1 ends here
@@ -103,6 +159,21 @@
 ;; [[file:shen-elisp.org::*Implementation Constants][Implementation Constants:1]]
 (defconst shen/prefix "shen/")
 ;; Implementation Constants:1 ends here
+
+;; ---------------------------------------------------------------------------
+;; Shen 43.9 Support
+
+(declare-function shen/shen.eval-kl "shen-elisp" (kl-form))
+(declare-function shen/shen.process-input+ "shen-elisp" (form))
+
+(defun shen/input+ (type stream)
+  "Read a value of TYPE from STREAM, evaluating the expanded `input+' form.
+This wrapper implements the higher-order KLambda function entry for
+Shen's `input+' macro so it can be referenced as a first-class function
+value during `shen.initialise-lambda-forms'."
+  (shen/shen.eval-kl (shen/shen.process-input+ (list 'input+ type stream))))
+
+;; ---------------------------------------------------------------------------
 
 ;; [[file:shen-elisp.org::*Symbols][Symbols:1]]
 (defsubst shen/symbol-p (X)
@@ -170,9 +241,9 @@
 (shen/set '*stinput* [()])
 (shen/set '*language* "Elisp")
 (shen/set '*implementation* system-configuration)
-(shen/set '*porters* "Aditya Siram")
+(shen/set '*porters* "Pierre Rouleau")
 (shen/set '*release* emacs-version)
-(shen/set '*port* 1.7)
+(shen/set '*port* 2.0)
 (shen/set '*os* (symbol-name system-type))
 ;; KLambda Constants:1 ends here
 
@@ -227,80 +298,80 @@
 ;; Lambdas:3 ends here
 
 ;; [[file:shen-elisp.org::*Lets][Lets:2]]
-(defmacro shen/let (X Y Z)
-  ;; like (var val body)
-  ;; in Shen KLambda, let is often used purely for sequencing side effects,
-  ;; evaluating  Y (the value) only and X is no present.  Prevent warning in Elisp.
-  `(let ((,X ,Y))
-     ,@(unless (string-prefix-p "_" (symbol-name X))
-         `((ignore ,X)))
-     ,Z))
-
+(defmacro shen/let (&rest args)
+  "Bind variables sequentially in ARGS (`Var1 Val1 ... Body') for KLambda `let'.
+In Shen KLambda, `let' is often used purely for sequencing side effects,
+evaluating the value expression without referencing the bound variable;
+emit `(ignore VAR)' when VAR does not start with `_' to prevent byte-compile
+warnings."
+  (when (or (< (length args) 3) (cl-evenp (length args)))
+    (error "Invalid `shen/let' form: expected odd number of arguments >= 3, got %S" args))
+  (let ((X (nth 0 args))
+        (Y (nth 1 args))
+        (rest (cddr args)))
+    `(let ((,X ,Y))
+       ,@(unless (string-prefix-p "_" (symbol-name X))
+           `((ignore ,X)))
+       ,(if (= (length rest) 1)
+            (car rest)
+          `(shen/let ,@rest)))))
 ;; Lets:2 ends here
 
 ;; [[file:shen-elisp.org::*Defuns][Defuns:1]]
 (defmacro shen/defun (F Args Body) `(defun ,F ,Args ,Body))
 ;; Defuns:1 ends here
 
+;; ---------------------------------------------------------------------------
 ;; [[file:shen-elisp.org::*Equality][Equality:1]]
+(defun shen/internal/=-visited (X Y visited)
+  "Return non-nil if X and Y are structurally equal in Shen,
+tracking VISITED pairs."
+  (cond
+   ((eq X Y) t)
+   ((and (stringp X) (stringp Y)) (string-equal X Y))
+   ((and (numberp X) (numberp Y)) (= X Y))
+   ((and (symbolp X) (symbolp Y)) (eq X Y))
+   ((and (consp X) (consp Y))
+    (if (cl-find-if (lambda (pair) (and (eq (car pair) X) (eq (cdr pair) Y)))
+                    visited)
+        t
+      (let ((next-visited (cons (cons X Y) visited)))
+        (and (shen/internal/=-visited (car X) (car Y) next-visited)
+             (shen/internal/=-visited (cdr X) (cdr Y) next-visited)))))
+   ((and (hash-table-p X) (hash-table-p Y))
+    (if (cl-find-if (lambda (pair) (and (eq (car pair) X) (eq (cdr pair) Y)))
+                    visited)
+        t
+      (and (= (hash-table-count X) (hash-table-count Y))
+           (let ((next-visited (cons (cons X Y) visited))
+                 (missing (make-symbol "missing"))
+                 (same t))
+             (maphash
+              (lambda (k vx)
+                (when same
+                  (let ((vy (gethash k Y missing)))
+                    (when (or (eq vy missing)
+                              (not (shen/internal/=-visited vx vy next-visited)))
+                      (setq same nil)))))
+              X)
+             same))))
+   (t nil)))
+
 (defun shen/internal/= (X Y)
-  (cond ((and (stringp X) (stringp Y)) (string-equal X Y))  ;;; (ref:strings-and-numbers)
-        ((and (numberp X) (numberp Y)) (= X Y))
-        ((and (symbolp X) (symbolp Y)) (eq X Y))
-        (t
-         (or (equal X Y) ;;; (ref:obvious-equality-test)
-             (cond
-              ((and (consp X) (consp Y))
-               (let ((LengthX (safe-length X))
-                     (LengthY (safe-length Y)))
-                 (and
-                  (= LengthX LengthY)
-                  (let ((SoFar 't)
-                        (InnerListsX (list X))
-                        (InnerListsY (list Y))
-                        (FirstTime 't))
-                    (while (and SoFar InnerListsX InnerListsY)
-                      (let* ((CurrentListX (pop InnerListsX))
-                             (CurrentListY (pop InnerListsY))
-                             (Iterate
-                              (lambda ()
-                                (let ((I 0))
-                                  (while (and SoFar (< I LengthX))
-                                    (let* ((CurrentX (nth I CurrentListX))
-                                           (CurrentY (nth I CurrentListY)))
-                                      (cond
-                                       ((not (equal (type-of CurrentX) (type-of CurrentY))) ;;; (ref:elements are of the same type)
-                                        (setq SoFar nil))
-                                       ((and (consp CurrentX) (consp CurrentY)) ;;; (ref:store the inner list)
-                                        (progn
-                                          (push CurrentX InnerListsX)
-                                          (push CurrentY InnerListsY)))
-                                       (t (setq SoFar (shen/internal/= CurrentX CurrentY)))) ;;; (ref:compare the elements)
-                                      (setq I (1+ I))))))))
-                        (if (not FirstTime)
-                            (progn
-                              (setq FirstTime nil)
-                              (setq LengthX (safe-length CurrentListX))
-                              (setq LengthY (safe-length CurrentListY))
-                              (setq SoFar (= LengthX LengthY))
-                              (funcall Iterate))
-                          (funcall Iterate))))
-                    SoFar))))
-              ((and (hash-table-p X) (hash-table-p Y)) ;;; (ref:compare hash tables)
-               (and (= (hash-table-count X) (hash-table-count Y))
-                    (string=  ;;; (ref:hash table comparison)
-                     (prin1-to-string X)
-                     (prin1-to-string Y))))
-              (t nil))))))
+  "Return non-nil if X and Y are equal according to Shen semantics."
+  (shen/internal/=-visited X Y nil))
 
 (defsubst shen/= (X Y)
+  "Return Shen `true' if X and Y are equal, `false' otherwise."
   (shen/internal/predicate->shen (shen/internal/= X Y)))
 ;; Equality:1 ends here
-
+;; ---------------------------------------------------------------------------
 ;; [[file:shen-elisp.org::*Other Generic Functions][Other Generic Functions:1]]
 (defmacro shen/freeze (X)
   `(function (lambda nil ,X)))
-(defsubst shen/type (X _MyType) X)
+(defmacro shen/type (X _MyType)
+  "Evaluate X and discard static type annotation _MYTYPE (KLambda `type' form)."
+  X)
 ;; Other Generic Functions:1 ends here
 
 ;; [[file:shen-elisp.org::*Lists][Lists:1]]
@@ -312,12 +383,17 @@
 (defsubst shen/hd (List)    (car List))
 (defsubst shen/tl (List)    (cdr List))
 (defsubst shen/cons? (List) (shen/internal/predicate->shen (consp List)))
+(defalias 'shen/list #'list)
 ;; Lists:2 ends here
 
 ;; [[file:shen-elisp.org::*Strings][Strings:1]]
 (defun shen/str (X)
+  "Convert Shen atom, stream, or closure X to its string representation.
+Signal an error if X is `nil' (the empty list) or an unsupported type
+such as a cons cell or vector."
   (cond ((null X) (error "null is not an atom in Shen; str cannot convert it to a string"))
-        ((or (symbolp X) (functionp X)) (symbol-name X))
+        ((symbolp X) (symbol-name X))
+        ((functionp X) (format "%S" X))
         ((numberp X) (number-to-string X))
         ((stringp X) X)
         ((and (bufferp X) (buffer-file-name X)) (buffer-name X))
@@ -342,17 +418,28 @@
 (defsubst shen/string->n (S) (string-to-char S))
 ;; Strings:4 ends here
 
+
 ;; [[file:shen-elisp.org::*Error Handling][Error Handling:1]]
 (define-error 'shen/error "Shen error" 'error)
 (defsubst shen/simple-error (E)
+  "Signal a `shen/error' condition carrying message or data E."
   (signal 'shen/error
           (if (stringp E)
               (list E)
             E)))
 (defmacro shen/trap-error (X F)
+  "Evaluate X and invoke handler F on any signaled `error'."
   `(condition-case ex ,X (error (funcall ,F ex))))
-(defsubst shen/error-to-string (E) (format "%s" E))
+(defun shen/error-to-string (E)
+  "Return the error message string for Shen or Emacs Lisp error E."
+  (cond
+   ((stringp E) E)
+   ((and (consp E) (eq (car E) 'shen/error) (stringp (nth 1 E)))
+    (nth 1 E))
+   ((consp E) (error-message-string E))
+   (t (format "%s" E))))
 ;; Error Handling:1 ends here
+
 
 ;; [[file:shen-elisp.org::*Vectors][Vectors:1]]
 (defsubst shen/absvector (N) (make-hash-table :size N :rehash-size 3.0 :test 'shen/internal/hash-table-test))
@@ -442,10 +529,57 @@
 ;; Streams and I/O:1 ends here
 
 ;; [[file:shen-elisp.org::*Streams and I/O][Streams and I/O:2]]
+;; ---------------------------------------------------------------------------
+;; shen-elisp represents streams as:
+;; - Emacs buffers, with `shen/shen-buffer' as a buffer-local marker,
+;; - functions (for *stoutput*), or
+;; - 1--element vectors (for *stinput* / string input streams).
+;;
+;; Shen 43.9 introduces 3 primitives:
+;;
+;; - `shen/char-stream?',
+;; - `shen/read-unit-string',
+;; - `shen/write-string'
+;;
+;; How Each Stream Type Maps to the new primitives
+;;
+;; 1. `shen/char-stream?':
+;;    - Returns 'true (shen/true) for character streams—which in shen-elisp
+;;      includes all buffers with shen/shen-buffer (or any bufferp),
+;;      function output streams (*stoutput*), and string-input vectors
+;;      (*stinput*)—and 'false otherwise.
+;;    - Note: Verify whether shen-elisp  boolean representation in
+;;      shen-elisp-primitives.el uses 'true/'false or t/nil—in Shen KLambda,
+;;      booleans are always the symbols 'true and 'false.
+;;
+;; 2. shen/read-unit-string:
+;;    - Reads 1 character from S (defaulting to (shen/stinput) if S is
+;;      omitted, though KLambda always passes S explicitly) and returns it as
+;;      a 1-character string ((char-to-string ch)), or "" (empty string) at
+;;      EOF.
+;;    - Note that in Emacs Lisp, (char-after) + (forward-char) reads a full
+;;      Unicode character (unlike get-byte), which matches read-unit-string's
+;;      Unicode specification.
+;;
+;; 3. shen/write-string:
+;;    - Writes String to S (defaulting to (shen/stoutput) if S is omitted) and
+;;      returns String (the KLambda spec requires write-string to return the
+;;      string written).
+;;    - For buffer streams: inserts String into the buffer (checking
+;;      read-only status just like shen/write-byte).
+;;    - For function streams (*stoutput*): iterates over each character in
+;;      String with (mapc S String) so existing function-based *stoutput*
+;;      handlers work seamlessly without modification.
+
 (defvar shen/shen-buffer nil
   "Non-nil in a buffer opened as a Shen stream.")
 
 (defun shen/open (Path Direction)
+  "Open file PATH in DIRECTION (`in' or `out') and return its stream buffer.
+Resolve PATH relative to Shen's `*home-directory*'.  For `in', require the
+file to exist and open its buffer read-only at `point-min'.  For `out',
+open its buffer writable at `point-max', signaling an error if it is
+already open read-only."
   (let* ((Path (concat (file-name-as-directory (shen/value '*home-directory*))
                        (file-relative-name Path)))
          (Buffer (find-buffer-visiting Path)))
@@ -457,29 +591,21 @@
       (cond
        ((equal Direction 'in)
         (if (not (file-exists-p Path))
-            (error (format "Path does not exist: %s" Path))
-          (progn
-            (setq Buffer (find-file-noselect Path))
-            (with-current-buffer
-                Buffer
-              (progn
-                (setq buffer-read-only 't)
-                (setq-local shen/shen-buffer 't)
-                (goto-char (point-min))))
-            Buffer)))
+            (error "Path does not exist: %s" Path)
+          (setq Buffer (find-file-noselect Path))
+          (with-current-buffer Buffer
+            (setq buffer-read-only 't)
+            (setq-local shen/shen-buffer 't)
+            (goto-char (point-min)))
+          Buffer))
        ((equal Direction 'out)
-        (progn
-          (setq Buffer (find-buffer-visiting Path))
-          (if (bufferp Buffer)
-              (if (and (buffer-local-value 'buffer-read-only Buffer) (buffer-local-value 'shen/shen-buffer Buffer))
-                  (error (format  "A stream to %s already open read-only. Call (close \"%s\") followed by (open \"%s\" 'out). " Path Path Path))
-                Buffer)
-            (progn
-              (setq Buffer (find-file-noselect Path))
-              (with-current-buffer Buffer
-                (progn
-                  (goto-char (point-max))
-                  (setq-local shen/shen-buffer 't)))))))))))
+        (setq Buffer (find-file-noselect Path))
+        (with-current-buffer Buffer
+          (goto-char (point-max))
+          (setq-local require-final-newline nil)
+          (setq-local shen/shen-buffer 't))
+        Buffer)))))
+
 ;; Streams and I/O:2 ends here
 
 ;; [[file:shen-elisp.org::*Streams and I/O][Streams and I/O:3]]
@@ -500,14 +626,14 @@
   (if S
       (cond
        ((bufferp S)
-        (if (not (local-variable-p 'buffer-read-only S))
-            (error (format "Buffer %s is read-only." S))
+        (if (buffer-local-value 'buffer-read-only S)
+            (error "Buffer %s is read-only" S)
           (if (buffer-local-value 'shen/shen-buffer S)
               (write-char Byte S)
-            (error (format "Buffer %s was not opened by Shen." S)))))
+            (error "Buffer %s was not opened by Shen" S))))
        ((functionp S) ;; (ref:write-byte-function)
         (funcall S Byte))
-       (t (write-char (shen/stoutput) Byte)))
+       (t (write-char Byte (shen/stoutput))))
     (funcall (shen/stoutput) Byte)))
 
 (defun shen/read-byte (&optional S)
@@ -525,6 +651,47 @@
                     -1
                   (pop (aref S 0))))
    (t (error (format "Unrecognized stream format %s" S)))))
+
+(defun shen/char-stream? (S)
+  "Return `true' if S is a character stream, `false' otherwise."
+  (if (or (bufferp S) (functionp S) (vectorp S))
+      'true
+    'false))
+
+(defun shen/read-unit-string (&optional S)
+  "Read a single character from stream S as a unit string, or \"\" at EOF."
+  (let ((stream (or S (shen/stinput))))
+    (cond
+     ((bufferp stream)
+      (with-current-buffer stream
+        (if (eobp)
+            ""
+          (let ((ch (char-after)))
+            (forward-char 1)
+            (char-to-string ch)))))
+     ((vectorp stream)
+      (if (not (aref stream 0))
+          ""
+        (let ((val (pop (aref stream 0))))
+          (if (stringp val) val (char-to-string val)))))
+     (t (error "Unrecognized stream format %s" stream)))))
+
+(defun shen/write-string (String &optional S)
+  "Write STRING to stream S and return STRING."
+  (let ((stream (or S (shen/stoutput))))
+    (cond
+     ((bufferp stream)
+      (if (buffer-local-value 'buffer-read-only stream)
+          (error "Buffer %s is read-only" stream)
+        (if (buffer-local-value 'shen/shen-buffer stream)
+            (with-current-buffer stream
+              (insert String))
+          (error "Buffer %s was not opened by Shen" stream))))
+     ((functionp stream)
+      (mapc stream String))
+     (t (error "Unrecognized stream format %s" stream)))
+    String))
+;; ---------------------------------------------------------------------------
 ;; Streams and I/O:3 ends here
 
 ;; [[file:shen-elisp.org::*Lookup][Lookup:1]]
@@ -757,9 +924,11 @@
                                   (append (nth 2 current-list) locally-scoped-symbols))
                             (setq current-index 3)))
                          ((or (eq current-token 'let)
-                              (eq current-token 'shen/let))  ;; (ref:let form)
-                          (progn
-                            (push (nth 1 current-list) locally-scoped-symbols)
+                              (eq current-token 'shen/let)) ;; (ref:let form)
+                          (let ((idx 1))
+                            (while (< idx (1- current-list-length))
+                              (push (nth idx current-list) locally-scoped-symbols)
+                              (setq idx (+ idx 2)))
                             (setq current-index 2)))
                          ((or (eq current-token 'cond)
                               (eq current-token 'shen/cond)) ;; (ref:cond form)
@@ -774,14 +943,18 @@
                                       possibly-apply-function))
                             (setq current-index 1)))))
                     (setq current-index (1+ current-index)))
-                (if (and (not (eq current-token 'nil))
-                         (shen/symbol-p current-token))
-                    (progn
-                      (if (not (memq current-token locally-scoped-symbols))
-                          (push (cons current-index current-path)
-                                quote-only))
-                      (setq current-index (1+ current-index)))
-                  (setq current-index (1+ current-index))))))
+                (if (and (memq (car current-list) '(let shen/let))
+                         (cl-oddp current-index)
+                         (< current-index (1- current-list-length)))
+                    (setq current-index (1+ current-index))
+                  (if (and (not (eq current-token 'nil))
+                           (shen/symbol-p current-token))
+                      (progn
+                        (if (not (memq current-token locally-scoped-symbols))
+                            (push (cons current-index current-path)
+                                  quote-only))
+                        (setq current-index (1+ current-index)))
+                    (setq current-index (1+ current-index)))))))
            ((and (< current-index current-list-length)             ;; (ref:a sublist)
                  (consp (nth current-index current-list)))
             (progn
@@ -808,7 +981,8 @@
         shen/let
         defun
         shen/freeze
-        shen/trap-error))
+        shen/trap-error
+        shen/type))
 ;; Primitive Macros ends here
 
 ;; [[file:shen-elisp.org::*Function Application][Function Application:2]]
@@ -827,9 +1001,12 @@
       `(,f ,@args)))))
 
 (defun shen/internal/apply-higher-order-function (f args)
+  "Apply higher-order function F to ARGS, handling prefixing and currying."
   (condition-case apply-ex (apply f args)
     (void-function
-     (shen/internal/apply-higher-order-function (shen/internal/prefix-symbol f) args))
+     (if (and (symbolp f) (eq (nth 1 apply-ex) f))
+         (shen/internal/apply-higher-order-function (shen/internal/prefix-symbol f) args)
+       (signal (car apply-ex) (cdr apply-ex))))
     (wrong-number-of-arguments
      (condition-case nil
          (let ((arity (shen/internal/check-partial-application f (length args))))
@@ -1267,23 +1444,11 @@
                  (mapcar (lambda (X)
                            (shen/internal/apply-higher-order-function F (list X)))
                          Xs)))
-        (shen.lazyderef . (defun shen/shen\.lazyderef (X ProcessN)
-                            (let ((Current X)
-                                  (KeepLooking t))
-                              (while KeepLooking
-                                (shen/if
-                                 (shen/shen.pvar? Current)
-                                 (shen/let Value (shen/shen.valvector Current ProcessN)
-                                           (shen/if (shen/= Value 'shen.-null-)
-                                                    (setq KeepLooking nil)
-                                                    (setq Current Value)))
-                                 (setq KeepLooking nil)))
-                              Current)))
         (append . (defun shen/append (Xs Ys) (append Xs Ys)))
         (shen.string->bytes . (defun shen/shen.string->bytes (S)
-                                (string-to-list S)))
+                                (string-to-list (encode-coding-string S 'utf-8))))
         (sum . (defun shen/sum (Xs) (apply #'+ Xs)))
-        (hash . (defun shen/hash (N _Div) (sxhash N)))
+        (hash . (defun shen/hash (N Div) (mod (sxhash N) Div)))
         (shen.mod . (defun shen/shen.mod (N Div) (mod N Div)))
         (integer? . (defun shen/integer? (N) (shen/internal/predicate->shen (integerp N))))
         (abs . (defun shen/shen.abs (N) (abs N)))
@@ -1387,20 +1552,14 @@
 
 ;; [[file:shen-elisp.org::*Namespacing][Namespacing:1]]
 (defvar shen/internal/*namespacing-overrides*
-      '((function . (defun shen/function (S)
-                      (shen/shen\.lookup-func
-                       (shen/internal/unprefix-symbol S))))))
+  '((function . (defun shen/function (S)
+                  (shen/fn
+                   (shen/internal/unprefix-symbol S))))))
 ;; Namespacing:1 ends here
 
 ;; [[file:shen-elisp.org::*Bug Fixes][Bug Fixes:1]]
 (defvar shen/internal/*bugfix-overrides*
-      '((untrack . (defun shen/untrack (F)
-                     (progn
-                       (shen/set 'shen.*tracking*
-                                 (shen/internal/delete-first-eq
-                                  F
-                                  (shen/value 'shen.*tracking*)))
-                       (shen/eval (shen/ps F)))))))
+  '())
 ;; Bug Fixes:1 ends here
 
 ;; [[file:shen-elisp.org::*Evaluate KLambda][Evaluate KLambda:1]]
@@ -1456,6 +1615,7 @@
 
 ;; [[file:shen-elisp.org::*Evaluating Bootstrapped KLambda][Evaluating Bootstrapped KLambda:2]]
 (defun shen/kl-to-buffer (X B)
+  "Compile KLambda form X to Emacs Lisp and append it to buffer B."
   (let* ((compiled-form
           (shen/internal/nil-to-null
            (shen/internal/add-1+
@@ -1467,12 +1627,20 @@
           (with-temp-buffer
             (prin1 compiled-form (current-buffer))
             (goto-char (point-min))
-            (let ((pp-max-width nil))
-              (pp-buffer))
+            (let ((pp-max-width nil)
+                  (orig-indent-sexp (symbol-function 'indent-sexp))
+                  (table (make-syntax-table lisp-mode-syntax-table)))
+              (modify-syntax-entry ?\{ "_" table)
+              (modify-syntax-entry ?\} "_" table)
+              (cl-letf (((symbol-function 'indent-sexp)
+                         (lambda ()
+                           (with-syntax-table table
+                             (funcall orig-indent-sexp)))))
+                (pp-buffer)))
             ;; Fix pp-buffer bugs that split '/\. or '\, across spaces/newlines
             (goto-char (point-min))
             (while (re-search-forward "'/[ \t\r\n]+\\." nil t)
-              (replace-match "'/\\\\." t t))
+              (replace-match "'/." t t))
             (goto-char (point-min))
             (while (re-search-forward "'\\\\[ \t\r\n]+," nil t)
               (replace-match "'\\," t t))
@@ -1481,6 +1649,7 @@
       (save-excursion
         (goto-char (point-max))
         (insert formatted "\n")))))
+
 ;; Evaluating Bootstrapped KLambda:2 ends here
 
 ;; [[file:shen-elisp.org::*Providing The Primitives][Providing The Primitives:1]]

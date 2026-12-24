@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-22 17:09:30 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-23 22:01:53 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -64,22 +64,31 @@ ELC_FILES := $(EL_FILES:.el=.elc)
 RT_EL_FILES = $(filter-out $(INSTALL_EL), $(EL_FILES))
 RT_ELC_FILES = $(RT_EL_FILES:.el=.elc)
 
+# The following are Shen S43.9 KLambda files.
+# These only contain pure deun definitions (with no load-time side effects)
+# therefore the load time does not matter.
+#
+# What does matter is calling (shen.initialise) (and (stlib.initialise) if you
+# include stlib.kl) after all .kl files are loaded.
+
 KL_FILES = \
-	KLambda/toplevel.kl \
-	KLambda/core.kl \
-	KLambda/sys.kl \
-	KLambda/dict.kl \
-	KLambda/sequent.kl \
-	KLambda/yacc.kl \
-	KLambda/reader.kl \
-	KLambda/prolog.kl \
-	KLambda/track.kl \
-	KLambda/load.kl \
-	KLambda/writer.kl \
-	KLambda/macros.kl \
-	KLambda/declarations.kl \
-	KLambda/t-star.kl \
-	KLambda/types.kl
+        KLambda/toplevel.kl \
+        KLambda/core.kl \
+        KLambda/sys.kl \
+        KLambda/dict.kl \
+        KLambda/sequent.kl \
+        KLambda/yacc.kl \
+        KLambda/reader.kl \
+        KLambda/prolog.kl \
+        KLambda/track.kl \
+        KLambda/load.kl \
+        KLambda/writer.kl \
+        KLambda/macros.kl \
+        KLambda/declarations.kl \
+        KLambda/t-star.kl \
+        KLambda/types.kl \
+        KLambda/init.kl \
+	KLambda/stlib.kl
 
 # ----------------------------------------------------------------------------
 # Rules
@@ -87,14 +96,26 @@ KL_FILES = \
 # Single .el file byte-compile to .elc rule
 .SUFFIXES: .el .elc
 
+# Normally all warnings are considered errors.
+# However when a large amount of code change is done (like updating Shen
+# version) it's nice to be able to build and see all warnings.  To do that
+# use: make INVESTIGATE_ONLY=1
+
+ifdef SEE_WARNINGS
+  WARN_FLAGS :=
+else
+  WARN_FLAGS := --eval '(setq byte-compile-error-on-warn t)'
+endif
+
 ifeq ($(WITH_EMACS_NATIVE_COMP), yes)
 .el.elc:
-	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile   "$<" || { status=$$?; rm -f "$@"; exit $$status; }
-	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-native-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+	$(BATCH) $(WARN_FLAGS) -f batch-byte-compile   "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+	$(BATCH) $(WARN_FLAGS) -f batch-native-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
 else
 .el.elc:
-	$(BATCH) --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile $<
+	$(BATCH) $(WARN_FLAGS) -f batch-byte-compile "$<"
 endif
+
 
 # ----------------------------------------------------------------------------
 # Targets
@@ -103,6 +124,7 @@ endif
 
 all: compile   ## Default target: byte-compile (and native-compile if supported) all .el files
 
+# ----------------------------------------------------------------------------
 # -- Compile
 # Byte/native-compile the committed runtime files in strict dependency order
 compile: $(ELC_FILES)  ## Byte-compile (and native-compile) all .el files in dependency order
@@ -129,6 +151,7 @@ detangle: ## Update shen-elisp.org from edits made in the .el files
 		          (org-babel-detangle f))" \
 		--eval "(with-current-buffer (find-file-noselect \"shen-elisp.org\") (save-buffer))"
 
+# ----------------------------------------------------------------------------
 # -- Clean
 ifeq ($(WITH_EMACS_NATIVE_COMP), yes)
 clean-eln:
@@ -160,15 +183,51 @@ clean: clean-eln ## Remove all compiled .elc, .eln files and generated shen-elis
 	rm -f $(ELC_FILES) test/test-shen-elisp-repl.elc
 	rm -f shen-elisp.el
 
+# ----------------------------------------------------------------------------
 # -- Test
-test/test-shen-elisp-repl.elc: test/test-shen-elisp-repl.el shen-elisp-repl.elc
-	$(BATCH) -l shen-elisp-repl.elc --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
 
-test: test/test-shen-elisp-repl.elc ## Run the ERT tests
+test/test-shen-elisp-repl.elc: test/test-shen-elisp-repl.el shen-elisp-repl.elc
+	$(BATCH) -l shen-elisp-repl.elc $(WARN_FLAGS) -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+
+test/shen-elisp-io-test.elc: test/shen-elisp-io-test.el shen-elisp.elc
+	$(BATCH) -l shen-elisp.elc $(WARN_FLAGS) -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+
+test: test/test-shen-elisp-repl.elc test/shen-elisp-io-test.elc ## Run the ERT tests
 	$(BATCH) -l shen-elisp-primitives.el -l test/test-shen-elisp-01.el \
 		-l test/test-shen-elisp-repl.elc \
+		-l test/shen-elisp-io-test.elc \
 		-f ert-run-tests-batch-and-exit
 
+# ----------------------------------------------------------------------------
+# -- Shen Conformance Tests
+SHEN_VERSION := 43.9
+SHEN_REPO := https://github.com/Shen-Language/shen-sources.git
+CONFORMANCE_DIR := test/shen-conformance
+
+test/shen-elisp-conformance-test.elc: test/shen-elisp-conformance-test.el shen-elisp.elc shen-elisp-overlays.elc
+	$(BATCH) -l shen-elisp.elc -l shen-elisp-overlays.elc $(WARN_FLAGS) -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+
+get-conformance-test: ## Download the upstream Shen 43.9 conformance test suite
+	@if [ ! -f "$(CONFORMANCE_DIR)/runme.shen" ]; then \
+		mkdir -p "$(CONFORMANCE_DIR)" && \
+		tmp=$$(mktemp -d) && \
+		git clone --depth 1 --branch "shen-$(SHEN_VERSION)" "$(SHEN_REPO)" "$$tmp" && \
+		cp -R "$$tmp/tests/." "$(CONFORMANCE_DIR)/" && \
+		rm -rf "$$tmp"; \
+	fi
+
+conformance-test: test/shen-elisp-conformance-test.elc ## Run the local Shen 43.9 conformance suite
+	@if [ ! -f "$(CONFORMANCE_DIR)/runme.shen" ]; then \
+		echo "Error: $(CONFORMANCE_DIR)/runme.shen not found. Run 'make get-conformance-test' first." >&2; \
+		exit 1; \
+	fi
+	$(BATCH) -l shen-elisp-primitives.el \
+		-l test/shen-elisp-conformance-test.elc \
+		-f ert-run-tests-batch-and-exit
+
+conformance-test-ci: get-conformance-test conformance-test ## Fetch and run the Shen 43.9 conformance suite (for CI)
+
+# ----------------------------------------------------------------------------
 # -- Install/Uninstall
 check-install-dir:
 	@if [ -z "$(INSTALL_DIR)" ]; then \
@@ -187,6 +246,7 @@ uninstall: check-install-dir ## Remove installed files (usage: make uninstall IN
 		rm -f "$(INSTALL_DIR)/$$file" || exit $$?; \
 	done
 
+# ----------------------------------------------------------------------------
 # -- Help
 help: ## Display this help message
 	@printf "Usage: make [TARGET] [EMACS=/path/to/emacs]\n\n"
@@ -194,7 +254,8 @@ help: ## Display this help message
 	@printf "Targets:\n"
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@printf "\nNote:\n"
-	@printf "To build all from scratch, use:          make clean && make all\n"
+	@printf "To build all from scratch, use:          make clean && make\n"
+	@printf "To build and see all warnings, use:      make clean && make SEE_WARNINGS=1\n"
 	@printf "To install inside ~/.emacs.d/utils, use: make install INSTALL_DIR=\$$HOME/.emacs.d/utils\n\n"
 
 

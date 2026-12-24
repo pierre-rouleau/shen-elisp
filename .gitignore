@@ -14,3 +14,12 @@
 
 # Tex files
 /*.tex
+
+# Shen Conformance Test files
+# These files are dynamically copied in the diretory tree to run the Shen Conformance tests.
+test/shen-conformance/*
+
+# macOS fork files
+.DS_Store
+
+# ----------------------------------------------------------------------------
