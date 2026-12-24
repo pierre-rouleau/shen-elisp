@@ -277,80 +277,80 @@ value during `shen.initialise-lambda-forms'."
 ;; Lambdas:3 ends here
 
 ;; [[file:shen-elisp.org::*Lets][Lets:2]]
-(defmacro shen/let (X Y Z)
-  ;; like (var val body)
-  ;; in Shen KLambda, let is often used purely for sequencing side effects,
-  ;; evaluating  Y (the value) only and X is no present.  Prevent warning in Elisp.
-  `(let ((,X ,Y))
-     ,@(unless (string-prefix-p "_" (symbol-name X))
-         `((ignore ,X)))
-     ,Z))
-
+(defmacro shen/let (&rest args)
+  "Bind variables sequentially in ARGS (`Var1 Val1 ... Body') for KLambda `let'.
+In Shen KLambda, `let' is often used purely for sequencing side effects,
+evaluating the value expression without referencing the bound variable;
+emit `(ignore VAR)' when VAR does not start with `_' to prevent byte-compile
+warnings."
+  (when (or (< (length args) 3) (cl-evenp (length args)))
+    (error "Invalid `shen/let' form: expected odd number of arguments >= 3, got %S" args))
+  (let ((X (nth 0 args))
+        (Y (nth 1 args))
+        (rest (cddr args)))
+    `(let ((,X ,Y))
+       ,@(unless (string-prefix-p "_" (symbol-name X))
+           `((ignore ,X)))
+       ,(if (= (length rest) 1)
+            (car rest)
+          `(shen/let ,@rest)))))
 ;; Lets:2 ends here
 
 ;; [[file:shen-elisp.org::*Defuns][Defuns:1]]
 (defmacro shen/defun (F Args Body) `(defun ,F ,Args ,Body))
 ;; Defuns:1 ends here
 
+;; ---------------------------------------------------------------------------
 ;; [[file:shen-elisp.org::*Equality][Equality:1]]
+(defun shen/internal/=-visited (X Y visited)
+  "Return non-nil if X and Y are structurally equal in Shen,
+tracking VISITED pairs."
+  (cond
+   ((eq X Y) t)
+   ((and (stringp X) (stringp Y)) (string-equal X Y))
+   ((and (numberp X) (numberp Y)) (= X Y))
+   ((and (symbolp X) (symbolp Y)) (eq X Y))
+   ((and (consp X) (consp Y))
+    (if (cl-find-if (lambda (pair) (and (eq (car pair) X) (eq (cdr pair) Y)))
+                    visited)
+        t
+      (let ((next-visited (cons (cons X Y) visited)))
+        (and (shen/internal/=-visited (car X) (car Y) next-visited)
+             (shen/internal/=-visited (cdr X) (cdr Y) next-visited)))))
+   ((and (hash-table-p X) (hash-table-p Y))
+    (if (cl-find-if (lambda (pair) (and (eq (car pair) X) (eq (cdr pair) Y)))
+                    visited)
+        t
+      (and (= (hash-table-count X) (hash-table-count Y))
+           (let ((next-visited (cons (cons X Y) visited))
+                 (missing (make-symbol "missing"))
+                 (same t))
+             (maphash
+              (lambda (k vx)
+                (when same
+                  (let ((vy (gethash k Y missing)))
+                    (when (or (eq vy missing)
+                              (not (shen/internal/=-visited vx vy next-visited)))
+                      (setq same nil)))))
+              X)
+             same))))
+   (t nil)))
+
 (defun shen/internal/= (X Y)
-  (cond ((and (stringp X) (stringp Y)) (string-equal X Y))  ;;; (ref:strings-and-numbers)
-        ((and (numberp X) (numberp Y)) (= X Y))
-        ((and (symbolp X) (symbolp Y)) (eq X Y))
-        (t
-         (or (equal X Y) ;;; (ref:obvious-equality-test)
-             (cond
-              ((and (consp X) (consp Y))
-               (let ((LengthX (safe-length X))
-                     (LengthY (safe-length Y)))
-                 (and
-                  (= LengthX LengthY)
-                  (let ((SoFar 't)
-                        (InnerListsX (list X))
-                        (InnerListsY (list Y))
-                        (FirstTime 't))
-                    (while (and SoFar InnerListsX InnerListsY)
-                      (let* ((CurrentListX (pop InnerListsX))
-                             (CurrentListY (pop InnerListsY))
-                             (Iterate
-                              (lambda ()
-                                (let ((I 0))
-                                  (while (and SoFar (< I LengthX))
-                                    (let* ((CurrentX (nth I CurrentListX))
-                                           (CurrentY (nth I CurrentListY)))
-                                      (cond
-                                       ((not (equal (type-of CurrentX) (type-of CurrentY))) ;;; (ref:elements are of the same type)
-                                        (setq SoFar nil))
-                                       ((and (consp CurrentX) (consp CurrentY)) ;;; (ref:store the inner list)
-                                        (progn
-                                          (push CurrentX InnerListsX)
-                                          (push CurrentY InnerListsY)))
-                                       (t (setq SoFar (shen/internal/= CurrentX CurrentY)))) ;;; (ref:compare the elements)
-                                      (setq I (1+ I))))))))
-                        (if (not FirstTime)
-                            (progn
-                              (setq FirstTime nil)
-                              (setq LengthX (safe-length CurrentListX))
-                              (setq LengthY (safe-length CurrentListY))
-                              (setq SoFar (= LengthX LengthY))
-                              (funcall Iterate))
-                          (funcall Iterate))))
-                    SoFar))))
-              ((and (hash-table-p X) (hash-table-p Y)) ;;; (ref:compare hash tables)
-               (and (= (hash-table-count X) (hash-table-count Y))
-                    (string=  ;;; (ref:hash table comparison)
-                     (prin1-to-string X)
-                     (prin1-to-string Y))))
-              (t nil))))))
+  "Return non-nil if X and Y are equal according to Shen semantics."
+  (shen/internal/=-visited X Y nil))
 
 (defsubst shen/= (X Y)
+  "Return Shen `true' if X and Y are equal, `false' otherwise."
   (shen/internal/predicate->shen (shen/internal/= X Y)))
 ;; Equality:1 ends here
-
+;; ---------------------------------------------------------------------------
 ;; [[file:shen-elisp.org::*Other Generic Functions][Other Generic Functions:1]]
 (defmacro shen/freeze (X)
   `(function (lambda nil ,X)))
-(defsubst shen/type (X _MyType) X)
+(defmacro shen/type (X _MyType)
+  "Evaluate X and discard static type annotation _MYTYPE (KLambda `type' form)."
+  X)
 ;; Other Generic Functions:1 ends here
 
 ;; [[file:shen-elisp.org::*Lists][Lists:1]]
@@ -362,12 +362,17 @@ value during `shen.initialise-lambda-forms'."
 (defsubst shen/hd (List)    (car List))
 (defsubst shen/tl (List)    (cdr List))
 (defsubst shen/cons? (List) (shen/internal/predicate->shen (consp List)))
+(defalias 'shen/list #'list)
 ;; Lists:2 ends here
 
 ;; [[file:shen-elisp.org::*Strings][Strings:1]]
 (defun shen/str (X)
+  "Convert Shen atom, stream, or closure X to its string representation.
+Signal an error if X is `nil' (the empty list) or an unsupported type
+such as a cons cell or vector."
   (cond ((null X) (error "null is not an atom in Shen; str cannot convert it to a string"))
-        ((or (symbolp X) (functionp X)) (symbol-name X))
+        ((symbolp X) (symbol-name X))
+        ((functionp X) (format "%S" X))
         ((numberp X) (number-to-string X))
         ((stringp X) X)
         ((and (bufferp X) (buffer-file-name X)) (buffer-name X))
@@ -392,17 +397,28 @@ value during `shen.initialise-lambda-forms'."
 (defsubst shen/string->n (S) (string-to-char S))
 ;; Strings:4 ends here
 
+
 ;; [[file:shen-elisp.org::*Error Handling][Error Handling:1]]
 (define-error 'shen/error "Shen error" 'error)
 (defsubst shen/simple-error (E)
+  "Signal a `shen/error' condition carrying message or data E."
   (signal 'shen/error
           (if (stringp E)
               (list E)
             E)))
 (defmacro shen/trap-error (X F)
+  "Evaluate X and invoke handler F on any signaled `error'."
   `(condition-case ex ,X (error (funcall ,F ex))))
-(defsubst shen/error-to-string (E) (format "%s" E))
+(defun shen/error-to-string (E)
+  "Return the error message string for Shen or Emacs Lisp error E."
+  (cond
+   ((stringp E) E)
+   ((and (consp E) (eq (car E) 'shen/error) (stringp (nth 1 E)))
+    (nth 1 E))
+   ((consp E) (error-message-string E))
+   (t (format "%s" E))))
 ;; Error Handling:1 ends here
+
 
 ;; [[file:shen-elisp.org::*Vectors][Vectors:1]]
 (defsubst shen/absvector (N) (make-hash-table :size N :rehash-size 3.0 :test 'shen/internal/hash-table-test))
@@ -887,9 +903,11 @@ already open read-only."
                                   (append (nth 2 current-list) locally-scoped-symbols))
                             (setq current-index 3)))
                          ((or (eq current-token 'let)
-                              (eq current-token 'shen/let))  ;; (ref:let form)
-                          (progn
-                            (push (nth 1 current-list) locally-scoped-symbols)
+                              (eq current-token 'shen/let)) ;; (ref:let form)
+                          (let ((idx 1))
+                            (while (< idx (1- current-list-length))
+                              (push (nth idx current-list) locally-scoped-symbols)
+                              (setq idx (+ idx 2)))
                             (setq current-index 2)))
                          ((or (eq current-token 'cond)
                               (eq current-token 'shen/cond)) ;; (ref:cond form)
@@ -904,14 +922,18 @@ already open read-only."
                                       possibly-apply-function))
                             (setq current-index 1)))))
                     (setq current-index (1+ current-index)))
-                (if (and (not (eq current-token 'nil))
-                         (shen/symbol-p current-token))
-                    (progn
-                      (if (not (memq current-token locally-scoped-symbols))
-                          (push (cons current-index current-path)
-                                quote-only))
-                      (setq current-index (1+ current-index)))
-                  (setq current-index (1+ current-index))))))
+                (if (and (memq (car current-list) '(let shen/let))
+                         (cl-oddp current-index)
+                         (< current-index (1- current-list-length)))
+                    (setq current-index (1+ current-index))
+                  (if (and (not (eq current-token 'nil))
+                           (shen/symbol-p current-token))
+                      (progn
+                        (if (not (memq current-token locally-scoped-symbols))
+                            (push (cons current-index current-path)
+                                  quote-only))
+                        (setq current-index (1+ current-index)))
+                    (setq current-index (1+ current-index)))))))
            ((and (< current-index current-list-length)             ;; (ref:a sublist)
                  (consp (nth current-index current-list)))
             (progn
@@ -938,7 +960,8 @@ already open read-only."
         shen/let
         defun
         shen/freeze
-        shen/trap-error))
+        shen/trap-error
+        shen/type))
 ;; Primitive Macros ends here
 
 ;; [[file:shen-elisp.org::*Function Application][Function Application:2]]
@@ -957,9 +980,12 @@ already open read-only."
       `(,f ,@args)))))
 
 (defun shen/internal/apply-higher-order-function (f args)
+  "Apply higher-order function F to ARGS, handling prefixing and currying."
   (condition-case apply-ex (apply f args)
     (void-function
-     (shen/internal/apply-higher-order-function (shen/internal/prefix-symbol f) args))
+     (if (and (symbolp f) (eq (nth 1 apply-ex) f))
+         (shen/internal/apply-higher-order-function (shen/internal/prefix-symbol f) args)
+       (signal (car apply-ex) (cdr apply-ex))))
     (wrong-number-of-arguments
      (condition-case nil
          (let ((arity (shen/internal/check-partial-application f (length args))))
@@ -1593,7 +1619,7 @@ already open read-only."
             ;; Fix pp-buffer bugs that split '/\. or '\, across spaces/newlines
             (goto-char (point-min))
             (while (re-search-forward "'/[ \t\r\n]+\\." nil t)
-              (replace-match "'/\\\\." t t))
+              (replace-match "'/." t t))
             (goto-char (point-min))
             (while (re-search-forward "'\\\\[ \t\r\n]+," nil t)
               (replace-match "'\\," t t))

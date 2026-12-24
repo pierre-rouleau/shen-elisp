@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-23 13:04:43 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-23 22:01:53 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -197,6 +197,35 @@ test: test/test-shen-elisp-repl.elc test/shen-elisp-io-test.elc ## Run the ERT t
 		-l test/test-shen-elisp-repl.elc \
 		-l test/shen-elisp-io-test.elc \
 		-f ert-run-tests-batch-and-exit
+
+# ----------------------------------------------------------------------------
+# -- Shen Conformance Tests
+SHEN_VERSION := 43.9
+SHEN_REPO := https://github.com/Shen-Language/shen-sources.git
+CONFORMANCE_DIR := test/shen-conformance
+
+test/shen-elisp-conformance-test.elc: test/shen-elisp-conformance-test.el shen-elisp.elc shen-elisp-overlays.elc
+	$(BATCH) -l shen-elisp.elc -l shen-elisp-overlays.elc $(WARN_FLAGS) -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+
+get-conformance-test: ## Download the upstream Shen 43.9 conformance test suite
+	@if [ ! -f "$(CONFORMANCE_DIR)/runme.shen" ]; then \
+		mkdir -p "$(CONFORMANCE_DIR)" && \
+		tmp=$$(mktemp -d) && \
+		git clone --depth 1 --branch "shen-$(SHEN_VERSION)" "$(SHEN_REPO)" "$$tmp" && \
+		cp -R "$$tmp/tests/." "$(CONFORMANCE_DIR)/" && \
+		rm -rf "$$tmp"; \
+	fi
+
+conformance-test: test/shen-elisp-conformance-test.elc ## Run the local Shen 43.9 conformance suite
+	@if [ ! -f "$(CONFORMANCE_DIR)/runme.shen" ]; then \
+		echo "Error: $(CONFORMANCE_DIR)/runme.shen not found. Run 'make get-conformance-test' first." >&2; \
+		exit 1; \
+	fi
+	$(BATCH) -l shen-elisp-primitives.el \
+		-l test/shen-elisp-conformance-test.elc \
+		-f ert-run-tests-batch-and-exit
+
+conformance-test-ci: get-conformance-test conformance-test ## Fetch and run the Shen 43.9 conformance suite (for CI)
 
 # ----------------------------------------------------------------------------
 # -- Install/Uninstall

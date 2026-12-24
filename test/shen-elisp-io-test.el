@@ -22,14 +22,14 @@
 ;;; Dependencies:
 ;;
 ;;
+(require 'ert)
+(require 'shen-elisp-primitives)
+(require 'shen-elisp)
 
 ;;; --------------------------------------------------------------------------
 ;;; Code:
 ;;
 
-(require 'ert)
-(require 'shen-elisp-primitives)
-(require 'shen-elisp)
 
 ;; Notice how rel-name ("ro-test.txt" and "rw-test.txt") matches how Shen's
 ;; (open "file.txt" 'in) is normally called relative to *home-directory*

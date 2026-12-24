@@ -13758,7 +13758,7 @@ typechecked in "
 							     V7232)
 							    (shen/if
 							     (shen/=
-							      '/\\. Select7247)
+							      '/. Select7247)
 							     (shen/shen.process-lambda
 							      V7232)
 							     (shen/if
@@ -14344,7 +14344,7 @@ typechecked in "
 							  (nthcdr 1
 								  V7305)
 							  (shen/if
-							   (shen/= '/\\. (shen/hd
+							   (shen/= '/. (shen/hd
 								      V7305))
 							   (shen/if
 							    (shen/cons?
