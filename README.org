@@ -1,6 +1,7 @@
 #+TITLE: Shen Elisp
 #+AUTHOR: Aditya Siram, Pierre Rouleau
 [[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml/badge.svg?branch=master&event=push]]
+[[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/shen-conformance.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/shen-conformance.yaml/badge.svg]]
 [[https://melpa.org/#/shen-elisp][file:https://melpa.org/packages/shen-elisp-badge.svg]]
 
 * Purpose

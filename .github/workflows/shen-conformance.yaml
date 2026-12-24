@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   conformance:
@@ -48,35 +48,4 @@ jobs:
         run: make compile
 
       - name: Run Shen 43.9 conformance suite
-        id: conformance
         run: make conformance-test-ci
-
-      - name: Publish per-version badge JSON
-        if: always() && github.event_name != 'pull_request'
-        env:
-          EMACS_VER: ${{ matrix.emacs }}
-          OUTCOME: ${{ steps.conformance.outcome }}
-        run: |
-          if [ "$OUTCOME" = "success" ]; then
-            MSG="Shen 43.9 passing"
-            COLOR="brightgreen"
-          else
-            MSG="failing"
-            COLOR="red"
-          fi
-          tmp=$(mktemp -d)
-          git clone --depth 1 --branch badges "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@https://github.com{{ github.repository }}.git" "$tmp"
-          printf '{"schemaVersion":1,"label":"Emacs %s","message":"%s","color":"%s"}\n' \
-            "$EMACS_VER" "$MSG" "$COLOR" > "$tmp/shen-43.9-emacs-${EMACS_VER}.json"
-          cd "$tmp"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add "shen-43.9-emacs-${EMACS_VER}.json"
-          if ! git diff --cached --quiet; then
-            git commit -m "Update Shen 43.9 badge for Emacs ${EMACS_VER}"
-            for i in 1 2 3 4 5; do
-              git pull --rebase origin badges && git push origin badges && break
-              sleep 2
-            done
-          fi
-          rm -rf "$tmp"
