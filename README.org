@@ -1,6 +1,7 @@
 #+TITLE: Shen Elisp
 #+AUTHOR: Aditya Siram, Pierre Rouleau
 [[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml/badge.svg?branch=master&event=push]]
+[[https://melpa.org/#/shen-elisp][file:https://melpa.org/packages/shen-elisp-badge.svg]]
 
 * Purpose
 This is an implementation of the [[http://shenlanguage.org][Shen programming language]] in Elisp.
@@ -29,6 +30,11 @@ It has the following features:
 5. Interrupt a long running expression in *shen/repl* by typing ~C-g~.
 6. Stop the *shen/repl* by typing ~C-d~ at an empty prompt or ~C-c C-d~
    otherwise.
+
+* Tests
+
+  - The project has Ert-driven tests controlled by the GNU Makefile that run on each build.
+- It also runs the Shen Conformance Tests.  They currently succeed on Emacs 31.1, 30.2 and 29.4.
 
 * Installation
 This port is completely self-contained and requires Emacs 25.1.
