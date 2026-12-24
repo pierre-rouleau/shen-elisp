@@ -1,4 +1,4 @@
-#+TITLE: Shen Elisp
+#+TITLE: Shen Elisp -- Run Shen in Emacs
 #+AUTHOR: Aditya Siram, Pierre Rouleau
 [[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/emacs.yaml/badge.svg?branch=master&event=push]]
 [[https://github.com/pierre-rouleau/shen-elisp/actions/workflows/shen-conformance.yaml][https://github.com/pierre-rouleau/shen-elisp/actions/workflows/shen-conformance.yaml/badge.svg]]
@@ -34,7 +34,7 @@ It has the following features:
 
 * Tests
 
-  - The project has Ert-driven tests controlled by the GNU Makefile that run on each build.
+- The project has Ert-driven tests controlled by the GNU Makefile that run on each build.
 - It also runs the Shen Conformance Tests.  The Shen Conformance Test pass on all supported Emacs versions.
 
 * Installation

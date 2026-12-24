@@ -3,7 +3,7 @@
 # Purpose   : Build shen-elisp control.
 # Created   : Thursday, December 17 2026.
 # Author    : Pierre Rouleau <prouleau001@gmail.com>
-# Time-stamp: <2026-12-23 22:01:53 EST, updated by Pierre Rouleau>
+# Time-stamp: <2026-12-24 15:06:21 EST, updated by Pierre Rouleau>
 # ----------------------------------------------------------------------------
 # Description
 # -----------
@@ -225,7 +225,9 @@ conformance-test: test/shen-elisp-conformance-test.elc ## Run the local Shen 43.
 		-l test/shen-elisp-conformance-test.elc \
 		-f ert-run-tests-batch-and-exit
 
-conformance-test-ci: get-conformance-test conformance-test ## Fetch and run the Shen 43.9 conformance suite (for CI)
+.PHONY: get-conformance-test conformance-test conformance-test-ci
+conformance-test-ci: get-conformance-test ## Fetch and run the Shen 43.9 conformance suite (for CI)
+	$(MAKE) conformance-test
 
 # ----------------------------------------------------------------------------
 # -- Install/Uninstall
