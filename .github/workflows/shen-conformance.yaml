@@ -53,12 +53,30 @@ jobs:
 
       - name: Publish per-version badge JSON
         if: always() && github.event_name != 'pull_request'
-        uses: schneegans/dynamic-badges-action@e9a478b16159b4d31420099ba146d31e8744c612 # v1.7.0
-        with:
-          auth: ${{ secrets.GITHUB_TOKEN }}
-          gistID: ""
-          branch: badges
-          filename: shen-43.9-emacs-${{ matrix.emacs }}.json
-          label: Emacs ${{ matrix.emacs }}
-          message: ${{ steps.conformance.outcome == 'success' && 'Shen 43.9 passing' || 'failing' }}
-          color: ${{ steps.conformance.outcome == 'success' && 'brightgreen' || 'red' }}
+        env:
+          EMACS_VER: ${{ matrix.emacs }}
+          OUTCOME: ${{ steps.conformance.outcome }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then
+            MSG="Shen 43.9 passing"
+            COLOR="brightgreen"
+          else
+            MSG="failing"
+            COLOR="red"
+          fi
+          tmp=$(mktemp -d)
+          git clone --depth 1 --branch badges "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@https://github.com{{ github.repository }}.git" "$tmp"
+          printf '{"schemaVersion":1,"label":"Emacs %s","message":"%s","color":"%s"}\n' \
+            "$EMACS_VER" "$MSG" "$COLOR" > "$tmp/shen-43.9-emacs-${EMACS_VER}.json"
+          cd "$tmp"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add "shen-43.9-emacs-${EMACS_VER}.json"
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Shen 43.9 badge for Emacs ${EMACS_VER}"
+            for i in 1 2 3 4 5; do
+              git pull --rebase origin badges && git push origin badges && break
+              sleep 2
+            done
+          fi
+          rm -rf "$tmp"
