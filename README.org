@@ -226,6 +226,24 @@ This was done with the current directory set at the root of this repository:
 
 To learn more about Shen see the [[http://shenlanguage.org/learn-shen/index.html][the website]].
 
+** Headless command-line interface
+~bin/shen-elisp~ runs Shen from a shell without starting an interactive Emacs
+session.  It requires Emacs 25.1 or later on ~PATH~ (or set ~EMACS~).
+
+#+BEGIN_EXAMPLE
+  bin/shen-elisp eval -e '(+ 40 2)'          # => 42
+  bin/shen-elisp eval -q -l program.shen -e '(version)'
+  bin/shen-elisp run program.shen            # evaluate a file
+  bin/shen-elisp repl                        # read expressions from stdin until EOF
+  bin/shen-elisp --version                   # => 43.9
+#+END_EXAMPLE
+
+~eval~ accepts multiple ~-l FILE~ and ~-e EXPR~ arguments (a bare argument is
+also treated as an expression) and prints the value of the last ~-e~ expression.
+~-q~ sets Shen's ~*hush*~ flag to suppress output written to ~*stoutput*~
+while leaving file streams writable.  ~repl~ exits cleanly with status 0 at
+stdin EOF.  With no arguments, expressions are read from stdin until EOF.
+
 * Shen/Elisp FFI
 :PROPERTIES:
 :CUSTOM_ID: shenelisp-ffi

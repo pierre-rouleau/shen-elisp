@@ -1,0 +1,27 @@
+#!/bin/sh
+# shen-elisp -- command-line front end for Shen implemented in Emacs Lisp.
+#
+# Usage:
+#   shen-elisp eval [-q] [-l FILE]... [-e EXPR | EXPR]...
+#   shen-elisp run FILE
+#   shen-elisp repl
+#   shen-elisp --version
+#
+# Set EMACS to select a specific Emacs executable.  With no arguments,
+# expressions are read from stdin until EOF (a headless REPL).
+
+set -e
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+EMACS=${EMACS:-emacs}
+
+if ! command -v "$EMACS" >/dev/null 2>&1; then
+    echo "shen-elisp: emacs not found (set EMACS to its path)" >&2
+    exit 1
+fi
+
+exec "$EMACS" -Q --batch -L "$ROOT" \
+    -l "$ROOT/shen-elisp-primitives" \
+    -l "$ROOT/shen-elisp" \
+    -l "$ROOT/shen-elisp-batch" \
+    --eval '(shen/batch-main)' -- "$@"

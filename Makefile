@@ -54,6 +54,7 @@ INSTALL_EL := install/shen-elisp__install.el
 INSTALL_ELC := $(INSTALL_EL:.el=.elc)
 
 EL_FILES := $(INSTALL_EL) \
+            shen-elisp-batch.el \
             shen-elisp-ffi.el \
             shen-elisp.el \
             shen-elisp-overlays.el \
@@ -138,6 +139,7 @@ shen-elisp.el: shen-elisp-primitives.elc $(INSTALL_ELC) $(KL_FILES) LICENSE-KLam
 		--eval "(let ((*temp-shen-buffer* (find-file-noselect \"shen-elisp.el\"))) \
 		          (eval-klambda-files *klambda-files*))"
 
+shen-elisp-batch.elc:      shen-elisp-primitives.elc shen-elisp.elc
 shen-elisp-ffi.elc:        shen-elisp-primitives.elc shen-elisp.elc
 shen-elisp.elc:            shen-elisp-primitives.elc
 shen-elisp-overlays.elc:   shen-elisp-primitives.elc shen-elisp.elc
@@ -192,10 +194,14 @@ test/test-shen-elisp-repl.elc: test/test-shen-elisp-repl.el shen-elisp-repl.elc
 test/shen-elisp-io-test.elc: test/shen-elisp-io-test.el shen-elisp.elc
 	$(BATCH) -l shen-elisp.elc $(WARN_FLAGS) -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
 
-test: test/test-shen-elisp-repl.elc test/shen-elisp-io-test.elc ## Run the ERT tests
+test/shen-elisp-batch-test.elc: test/shen-elisp-batch-test.el shen-elisp-batch.elc
+	$(BATCH) -l shen-elisp-batch.elc $(WARN_FLAGS) -f batch-byte-compile "$<" || { status=$$?; rm -f "$@"; exit $$status; }
+
+test: test/test-shen-elisp-repl.elc test/shen-elisp-io-test.elc test/shen-elisp-batch-test.elc ## Run the ERT tests
 	$(BATCH) -l shen-elisp-primitives.el -l test/test-shen-elisp-01.el \
 		-l test/test-shen-elisp-repl.elc \
 		-l test/shen-elisp-io-test.elc \
+		-l test/shen-elisp-batch-test.elc \
 		-f ert-run-tests-batch-and-exit
 
 # ----------------------------------------------------------------------------
