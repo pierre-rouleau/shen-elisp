@@ -3066,7 +3066,21 @@ input not found"))
     (if (not Pointer-Contents) (shen/simple-error "value not found")
       Pointer-Contents)))
 
-(defun shen/hash (N Div) (mod (sxhash N) Div))
+(defun shen/hash (N Div)
+  "Hash N into [0,DIV), agreeing with Shen equality.
+Integral floats and their corresponding integers are equal in Shen, so
+normalize them to the same key before hashing."
+  (let
+      ((key
+	(if
+	    (and (floatp N) (not (isnan N)) (not (= (abs N) 1.0e+INF))
+		 (= N (ffloor N))
+		 (or shen/has-bignums
+		     (and (>= N most-negative-fixnum)
+			  (<= N most-positive-fixnum))))
+	    (truncate N)
+	  N)))
+    (mod (sxhash key) Div)))
 
 (defun shen/shen.hashkey (V4010)
   (ignore V4010)
@@ -3403,7 +3417,13 @@ input not found"))
 
 (defun shen/nth (I Xs) (nth I Xs))
 
-(defun shen/integer? (N) (shen/internal/predicate->shen (integerp N)))
+(defun shen/integer? (N)
+  "Shen integrality: 4.0 is an integer, 4.5 and Inf/NaN are not."
+  (shen/internal/predicate->shen
+   (and (numberp N)
+	(or (integerp N)
+	    (and (not (isnan N)) (not (= (abs N) 1.0e+INF))
+		 (= N (ffloor N)))))))
 
 (defun shen/shen.abs (V4114)
   (ignore V4114) (shen/if (shen/> V4114 0) V4114 (shen/- 0 V4114)))
@@ -6818,11 +6838,15 @@ input not found"))
 			(shen/lambda Z2606
 				     (shen/shen.whitespace? Z2606)))))
 
-(defun shen/shen.my-read-byte (V2607)
-  (ignore V2607)
-  (shen/if (shen/char-stream? V2607)
-	   (shen/string->n (shen/read-unit-string V2607))
-	   (shen/read-byte V2607)))
+(defun shen/shen.my-read-byte (Stream)
+  "Return the next character code of STREAM, or -1 at EOF.
+`shen/read-unit-string' returns \"\" at EOF, whose `string->n' is 0;
+the kernel's reader expects -1 and would otherwise loop forever on a
+stream ending at EOF without a trailing newline."
+  (shen/if (shen/char-stream? Stream)
+	   (let ((unit (shen/read-unit-string Stream)))
+	     (if (string= unit "") -1 (shen/string->n unit)))
+	   (shen/read-byte Stream)))
 
 (defun shen/shen.read-loop (V2612 V2613 V2614 V2615)
   (ignore V2612 V2613 V2614 V2615)
@@ -13092,15 +13116,18 @@ typechecked in "
   (shen/let W7062 (shen/shen.insert V7061 "~S")
 	    (shen/let W7063 (shen/pr W7062 (shen/stoutput)) V7061)))
 
-(defun shen/pr (V7064 V7065)
-  (ignore V7064 V7065)
-  (shen/if (shen/value '*hush*) V7064
-	   (shen/if (shen/char-stream? V7065)
-		    (shen/write-string V7064 V7065)
-		    (shen/shen.write-chars V7064 V7065
-					   (shen/shen.string->byte
-					    V7064 0)
-					   1))))
+(defun shen/pr (String Stream)
+  "Write STRING to STREAM, honoring `*hush*' for standard output only.
+The Shen 43.9 kernel silences every stream when `*hush*' is true, which
+prevents `write', `load' and other file-output functions from working while
+hushed.  Silence only `*stoutput*' so `-q' / hushed batch runs can still
+write files."
+  (if
+      (and (eq (shen/value '*hush*) 'true) (eq Stream (shen/stoutput)))
+      String
+    (if (shen/char-stream? Stream) (shen/write-string String Stream)
+      (shen/shen.write-chars String Stream
+			     (shen/shen.string->byte String 0) 1))))
 
 (defun shen/shen.string->byte (V7066 V7067)
   (ignore V7066 V7067)

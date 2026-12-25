@@ -23,6 +23,17 @@
 ;; Modifications in version 0.2 and later
 ;; ======================================
 ;;
+;; - Add headless CLI (`bin/shen-elisp' + `shen-elisp-batch.el') for `eval',
+;;   `run', `repl' and `--version' without an interactive Emacs session.
+;; - Fix `*hush*': override generated `shen/pr' so hush silences only
+;;   `*stoutput*', leaving file streams writable while hushed.
+;; - Fix `shen.my-read-byte': return -1 at EOF so `read' and `lineread'
+;;   terminate on streams without a trailing newline.
+;; - Fix `integer?': treat integral floats as integers (Shen 43.9 spec).
+;; - Fix `hash': normalize integral floats so `hash' agrees with `='.
+;; - Preserve exact bignum arithmetic on Emacs 27+ (GMP), keeping the old
+;;   float fallback on earlier Emacs versions.
+;;
 ;; - Fix warning and eval bug in `shen/internal/nset-element-at':  the new
 ;;   code is simpler, uses simpler Emacs Lisp idioms.
 ;;   - In Emacs Lisp, eval does not have access to local lexical variables
@@ -463,18 +474,23 @@ such as a cons cell or vector."
 ;; Vectors:2 ends here
 
 ;; [[file:shen-elisp.org::*Arithmetic Operations][Arithmetic Operations:1]]
-(defconst shen/multiplication-limit (floor (sqrt most-positive-fixnum)))
-(defconst shen/addition-limit (floor (/ most-positive-fixnum 2)))
+(defconst shen/has-bignums (> (1+ most-positive-fixnum) most-positive-fixnum)
+  "Non-nil when Emacs was built with GMP bignum support (Emacs 27+).")
+(defconst shen/multiplication-limit
+  (unless shen/has-bignums (floor (sqrt most-positive-fixnum))))
+(defconst shen/addition-limit
+  (unless shen/has-bignums (floor (/ most-positive-fixnum 2))))
 ;; Arithmetic Operations:1 ends here
 
 ;; [[file:shen-elisp.org::*Arithmetic Operations][Arithmetic Operations:2]]
 (defun shen/number-op (X Y max op)
   (cond
    ((and (integerp X) (integerp Y))
-    (if (and (< X max)
-             (> X (- max))
-             (< Y max)
-             (> Y (- max)))
+    (if (or (null max)
+            (and (< X max)
+                 (> X (- max))
+                 (< Y max)
+                 (> Y (- max))))
         (apply op (list X Y))
       (apply op (list (float X) (float Y)))))
    ((and (floatp X) (numberp Y)) (apply op (list X (float Y))))
@@ -1448,9 +1464,29 @@ already open read-only."
         (shen.string->bytes . (defun shen/shen.string->bytes (S)
                                 (string-to-list (encode-coding-string S 'utf-8))))
         (sum . (defun shen/sum (Xs) (apply #'+ Xs)))
-        (hash . (defun shen/hash (N Div) (mod (sxhash N) Div)))
+        (hash . (defun shen/hash (N Div)
+                  "Hash N into [0,DIV), agreeing with Shen equality.
+Integral floats and their corresponding integers are equal in Shen, so
+normalize them to the same key before hashing."
+                  (let ((key (if (and (floatp N)
+                                      (not (isnan N))
+                                      (not (= (abs N) 1.0e+INF))
+                                      (= N (ffloor N))
+                                      (or shen/has-bignums
+                                          (and (>= N most-negative-fixnum)
+                                               (<= N most-positive-fixnum))))
+                                 (truncate N)
+                               N)))
+                    (mod (sxhash key) Div))))
         (shen.mod . (defun shen/shen.mod (N Div) (mod N Div)))
-        (integer? . (defun shen/integer? (N) (shen/internal/predicate->shen (integerp N))))
+        (integer? . (defun shen/integer? (N)
+                      "Shen integrality: 4.0 is an integer, 4.5 and Inf/NaN are not."
+                      (shen/internal/predicate->shen
+                       (and (numberp N)
+                            (or (integerp N)
+                                (and (not (isnan N))
+                                     (not (= (abs N) 1.0e+INF))
+                                     (= N (ffloor N))))))))
         (abs . (defun shen/shen.abs (N) (abs N)))
         (nth . (defun shen/nth (I Xs) (nth I Xs)))
         (element? . (defun shen/element? (Element Xs)
@@ -1559,7 +1595,29 @@ already open read-only."
 
 ;; [[file:shen-elisp.org::*Bug Fixes][Bug Fixes:1]]
 (defvar shen/internal/*bugfix-overrides*
-  '())
+  '((pr . (defun shen/pr (String Stream)
+           "Write STRING to STREAM, honoring `*hush*' for standard output only.
+The Shen 43.9 kernel silences every stream when `*hush*' is true, which
+prevents `write', `load' and other file-output functions from working while
+hushed.  Silence only `*stoutput*' so `-q' / hushed batch runs can still
+write files."
+           (if (and (eq (shen/value '*hush*) 'true)
+                    (eq Stream (shen/stoutput)))
+               String
+             (if (shen/char-stream? Stream)
+                 (shen/write-string String Stream)
+               (shen/shen.write-chars String Stream
+                                      (shen/shen.string->byte String 0)
+                                      1)))))
+    (shen.my-read-byte . (defun shen/shen.my-read-byte (Stream)
+                      "Return the next character code of STREAM, or -1 at EOF.
+`shen/read-unit-string' returns \"\" at EOF, whose `string->n' is 0;
+the kernel's reader expects -1 and would otherwise loop forever on a
+stream ending at EOF without a trailing newline."
+                      (shen/if (shen/char-stream? Stream)
+                          (let ((unit (shen/read-unit-string Stream)))
+                            (if (string= unit "") -1 (shen/string->n unit)))
+                        (shen/read-byte Stream))))))
 ;; Bug Fixes:1 ends here
 
 ;; [[file:shen-elisp.org::*Evaluate KLambda][Evaluate KLambda:1]]
